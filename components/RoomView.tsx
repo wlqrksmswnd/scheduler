@@ -81,7 +81,10 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
   const touched = edit !== null && edit.name === editingName;
   const draft: Slots = touched ? edit.slots : existing && today ? normalizeSlots(existing.slots, today) : {};
   const setDraft = (slots: Slots) => {
-    if (editingName) setEdit({ name: editingName, slots });
+    if (!editingName) return;
+    setEdit({ name: editingName, slots });
+    // 저장한 뒤에 또 고치면 "저장함"은 더 이상 맞지 않는다.
+    setSaved(false);
   };
   const loadedNotice = Boolean(existing) && !touched;
 
