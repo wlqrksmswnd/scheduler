@@ -89,10 +89,10 @@ The design pass covers the weekly planner + highlighter look, no emoji, hand-dra
 | room header chip | `같이 놀 시간 3시간` (durationLabel) |
 | tabs | `결과 {n}명` · `내 시간 칠하기` |
 | name step | placeholder `전에 적은 이름 쓰면 이어서 고칠 수 있음` · button `칠하러 가기` · `다른 이름으로` · `{name}의 시간` |
-| notices | `전에 칠한 거 불러옴` · `저장함` |
+| notices | `전에 쓴 거 거 불러옴` · `저장함` |
 | save | `저장` / `저장하는 중…` · error `저장 못 함. 다시 해보셈` |
 | delete | confirm `{name} 입력 지울 거임?` · error `못 지움. 다시 해보셈` · aria `{name} 삭제` |
-| results empty | `아직 아무도 안 칠함` · `같이 놀 시간만큼 겹치는 때가 아직 없음` |
+| results empty | `아직 아무도 안 칠함` · `겹치는 때가 아직 없음` |
 | result summary | `{k}/{t}명 전원 가능` · `{k}/{t}명 · {a, b} 안 됨` |
 | more | `더 보기 ({n}개)` |
 | heat grid heading | `날짜별로 겹친 정도` |
