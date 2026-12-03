@@ -96,7 +96,15 @@ export async function deleteParticipant(id: string): Promise<void> {
   if (error) throw error;
 }
 
-export function subscribeParticipants(roomId: string, onChange: (c: ParticipantChange) => void): () => void {
+/**
+ * 참여자 변경을 실시간으로 받는다. Realtime은 놓친 이벤트를 다시 보내주지 않으므로,
+ * 구독이 (재)연결될 때마다 onReady를 불러 호출한 쪽이 목록을 새로 읽게 한다.
+ */
+export function subscribeParticipants(
+  roomId: string,
+  onChange: (c: ParticipantChange) => void,
+  onReady?: () => void,
+): () => void {
   const supabase = getSupabase();
   const upsert = (payload: { new: unknown }) =>
     onChange({ type: "upsert", participant: toParticipant(payload.new as ParticipantRow) });
@@ -109,7 +117,9 @@ export function subscribeParticipants(roomId: string, onChange: (c: ParticipantC
       const id = (payload.old as { id?: string }).id;
       if (id) onChange({ type: "delete", id });
     })
-    .subscribe();
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED") onReady?.();
+    });
   return () => {
     void supabase.removeChannel(channel);
   };

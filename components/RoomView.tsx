@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { deleteParticipant, saveParticipant, subscribeParticipants } from "@/lib/repo";
+import { deleteParticipant, listParticipants, saveParticipant, subscribeParticipants } from "@/lib/repo";
 import { applyChange, isValidName, normalizeName } from "@/lib/participants";
 import { rankCandidates } from "@/lib/ranking";
 import { durationLabel, normalizeSlots } from "@/lib/slots";
@@ -32,10 +32,29 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  useEffect(
-    () => subscribeParticipants(room.id, (change) => setParticipants((list) => applyChange(list, change, room.id))),
-    [room.id],
-  );
+  useEffect(() => {
+    let alive = true;
+    // 서버 렌더 이후나 화면이 꺼져 있던 동안 놓친 변경을 따라잡는다.
+    const refresh = () => {
+      listParticipants(room.id)
+        .then((list) => alive && setParticipants(list))
+        .catch(() => {});
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    const unsubscribe = subscribeParticipants(
+      room.id,
+      (change) => setParticipants((list) => applyChange(list, change, room.id)),
+      refresh,
+    );
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      alive = false;
+      unsubscribe();
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [room.id]);
 
   const candidates = useMemo(
     () => (today ? rankCandidates(participants, room.durationMinutes, today) : []),

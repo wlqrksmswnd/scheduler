@@ -2,26 +2,30 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RoomView } from "@/components/RoomView";
-import { deleteParticipant, saveParticipant, subscribeParticipants } from "@/lib/repo";
+import { deleteParticipant, listParticipants, saveParticipant, subscribeParticipants } from "@/lib/repo";
 import type { Participant, ParticipantChange, Room } from "@/lib/types";
 
 vi.mock("@/lib/repo", () => ({
   saveParticipant: vi.fn(),
   deleteParticipant: vi.fn(),
   subscribeParticipants: vi.fn(),
+  listParticipants: vi.fn(),
 }));
 
 const room: Room = { id: "r1", title: "연말 송년회", description: "고기 먹자", durationMinutes: 180, createdAt: "" };
 const p = (id: string, name: string, slots = {}): Participant => ({ id, roomId: "r1", name, slots, updatedAt: "" });
 
 let emit: (c: ParticipantChange) => void = () => {};
+let ready: () => void = () => {};
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-03T03:00:00Z"));
-  vi.mocked(subscribeParticipants).mockImplementation((_id, cb) => {
+  vi.mocked(subscribeParticipants).mockImplementation((_id, cb, onReady) => {
     emit = cb;
+    ready = onReady ?? (() => {});
     return () => {};
   });
+  vi.mocked(listParticipants).mockReset().mockResolvedValue([]);
   vi.mocked(deleteParticipant).mockReset().mockResolvedValue(undefined);
   vi.mocked(saveParticipant).mockReset();
 });
@@ -89,5 +93,22 @@ describe("RoomView", () => {
   test("starts on input tab when nobody has joined", () => {
     render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
     expect(screen.getByRole("tab", { name: "내 시간 입력" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  test("refetches participants when the realtime subscription is ready", async () => {
+    vi.mocked(listParticipants).mockResolvedValue([p("a", "민수"), p("b", "지은"), p("c", "철수")]);
+    render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
+    await act(async () => ready());
+    expect(listParticipants).toHaveBeenCalledWith("r1");
+    expect(screen.getByRole("tab", { name: "결과 (3명 참여)" })).toBeInTheDocument();
+  });
+
+  test("refetches participants when the page becomes visible again", async () => {
+    vi.mocked(listParticipants).mockResolvedValue([p("a", "민수"), p("b", "지은")]);
+    render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(screen.getByRole("tab", { name: "결과 (2명 참여)" })).toBeInTheDocument();
   });
 });
