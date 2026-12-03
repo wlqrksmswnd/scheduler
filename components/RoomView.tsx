@@ -11,6 +11,7 @@ import { useClientValue, useToday } from "@/lib/useToday";
 import type { Participant, Room, Slots } from "@/lib/types";
 import { AvailabilityEditor } from "./AvailabilityEditor";
 import { IconClose, IconSettings, IconShare } from "./icons";
+import { ResultsGrid } from "./ResultsGrid";
 import { ResultsList } from "./ResultsList";
 import { SharePanel } from "./SharePanel";
 import { BrandTape } from "./ui/BrandTape";
@@ -178,6 +179,7 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
       {tab === "results" ? (
         <section role="tabpanel" className="flex flex-col gap-8">
           <ResultsList candidates={candidates} total={participants.length} />
+          {today && <ResultsGrid participants={participants} today={today} />}
           {participants.length > 0 && (
             <div>
               <h2 className="mb-2 text-sm font-bold">참여한 사람</h2>
