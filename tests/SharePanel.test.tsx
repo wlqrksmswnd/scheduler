@@ -26,3 +26,16 @@ describe("SharePanel", () => {
     expect(screen.getByText("길게 눌러 복사해 주세요")).toBeInTheDocument();
   });
 });
+
+describe("SharePanel manual copy fallback", () => {
+  test("tapping the link field selects the whole link", async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    render(<SharePanel url={url} title="모임" />);
+    await user.click(screen.getByRole("button", { name: "링크 복사" }));
+    const input = (await screen.findByDisplayValue(url)) as HTMLInputElement;
+    input.setSelectionRange(0, 0);
+    await user.pointer({ keys: "[MouseLeft]", target: input, offset: 0 });
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, url.length]);
+  });
+});

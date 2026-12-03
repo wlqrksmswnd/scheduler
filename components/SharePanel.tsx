@@ -60,8 +60,10 @@ export function SharePanel({ url, title }: Props) {
             ref={inputRef}
             readOnly
             value={url}
-            onFocus={(e) => e.currentTarget.select()}
-            className="w-full rounded-lg border border-violet-200 bg-white px-3 py-2 text-sm"
+            // iOS(카톡 인앱 포함)는 사용자 탭 안에서 setSelectionRange를 불러야 선택이 잡힌다.
+            onFocus={(e) => e.currentTarget.setSelectionRange(0, url.length)}
+            onClick={(e) => e.currentTarget.setSelectionRange(0, url.length)}
+            className="w-full rounded-lg border border-violet-200 bg-white px-3 py-2 text-sm select-all"
           />
           <p className="mt-1 text-sm text-violet-700">길게 눌러 복사해 주세요</p>
         </div>
