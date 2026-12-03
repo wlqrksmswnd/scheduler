@@ -1,24 +1,33 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { deleteParticipant, listParticipants, saveParticipant, subscribeParticipants } from "@/lib/repo";
 import { applyChange, isValidName, normalizeName } from "@/lib/participants";
 import { rankCandidates } from "@/lib/ranking";
 import { durationLabel, normalizeSlots } from "@/lib/slots";
+import { useAuth } from "@/lib/useAuth";
 import { useClientValue, useToday } from "@/lib/useToday";
 import type { Participant, Room, Slots } from "@/lib/types";
 import { AvailabilityEditor } from "./AvailabilityEditor";
+import { IconClose, IconSettings, IconShare } from "./icons";
 import { ResultsList } from "./ResultsList";
 import { SharePanel } from "./SharePanel";
+import { BrandTape } from "./ui/BrandTape";
+import { Button, buttonClass } from "./ui/Button";
+import { FieldError, TextField } from "./ui/TextField";
 
 type Props = { room: Room; initialParticipants: Participant[]; justCreated: boolean };
 type Tab = "results" | "input";
+type Notice = "loaded" | "saved" | null;
 
-const inputClass =
-  "w-full rounded-xl border border-zinc-300 px-3 py-3 text-base outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100";
+const pill =
+  "inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-memo px-3.5 py-1.5 text-sm font-bold no-underline active:bg-paper";
 
 export function RoomView({ room, initialParticipants, justCreated }: Props) {
   const today = useToday();
+  const auth = useAuth();
+  const isOwner = auth.status === "signedIn" && auth.user.id === room.ownerId;
   const [participants, setParticipants] = useState(initialParticipants);
   const [tab, setTab] = useState<Tab>(justCreated || initialParticipants.length > 0 ? "results" : "input");
   const [shareOpen, setShareOpen] = useState(justCreated);
@@ -28,7 +37,7 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
   const [nameInput, setNameInput] = useState("");
   const [editingName, setEditingName] = useState<string | null>(null);
   const [draft, setDraft] = useState<Slots>({});
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -64,7 +73,7 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
   const start = () => {
     if (!today) return;
     if (!isValidName(nameInput)) {
-      setError("이름을 적어주세요 (20자 이내)");
+      setError("이름 적어주셈 (20자까지)");
       return;
     }
     const name = normalizeName(nameInput);
@@ -72,7 +81,7 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
     setError(null);
     setEditingName(name);
     setDraft(existing ? normalizeSlots(existing.slots, today) : {});
-    setNotice(existing ? "기존 입력을 불러왔어요" : null);
+    setNotice(existing ? "loaded" : null);
   };
 
   const save = async () => {
@@ -82,17 +91,17 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
     try {
       const saved = await saveParticipant(room.id, editingName, normalizeSlots(draft, today));
       setParticipants((list) => applyChange(list, { type: "upsert", participant: saved }, room.id));
-      setNotice("저장했어요");
+      setNotice("saved");
       setTab("results");
     } catch {
-      setError("저장하지 못했어요. 다시 시도해 주세요");
+      setError("저장 못 함. 다시 해보셈");
     } finally {
       setSaving(false);
     }
   };
 
   const remove = async (p: Participant) => {
-    if (!window.confirm(`${p.name}님의 입력을 지울까요?`)) return;
+    if (!window.confirm(`${p.name} 입력 지울 거임?`)) return;
     try {
       await deleteParticipant(p.id);
       setParticipants((list) => applyChange(list, { type: "delete", id: p.id }, room.id));
@@ -101,67 +110,91 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
         setDraft({});
       }
     } catch {
-      window.alert("지우지 못했어요. 다시 시도해 주세요");
+      window.alert("못 지움. 다시 해보셈");
     }
   };
 
   const tabClass = (t: Tab) =>
-    `flex-1 rounded-lg py-2.5 text-sm font-semibold ${tab === t ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500"}`;
+    `py-2 text-base font-bold ${tab === t ? "text-ink" : "text-ink-soft"}`;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <header>
-        <h1 className="text-2xl font-bold break-words">{room.title}</h1>
-        {room.description && <p className="mt-1 text-zinc-600 break-words">{room.description}</p>}
+        <BrandTape />
+        <h1 className="mt-4 font-display text-[30px] leading-tight break-words">{room.title}</h1>
+        {room.description && <p className="mt-1.5 text-[15px] leading-relaxed break-words">{room.description}</p>}
         {room.durationMinutes && (
-          <p className="mt-2 inline-block rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600">
-            같이 놀 시간: {durationLabel(room.durationMinutes)}
+          <p className="mt-3 inline-block rounded-full border border-ink px-3 py-0.5 text-xs font-bold tabular-nums">
+            같이 놀 시간 {durationLabel(room.durationMinutes)}
           </p>
         )}
       </header>
 
-      {shareOpen ? (
-        shareUrl && <SharePanel url={shareUrl} title={room.title} />
-      ) : (
-        <button
-          type="button"
-          onClick={() => setShareOpen(true)}
-          className="self-start rounded-full border border-violet-200 px-4 py-2 text-sm font-medium text-violet-700"
-        >
-          🔗 링크 공유
-        </button>
+      {(!shareOpen || isOwner) && (
+        <div className="flex flex-wrap gap-2">
+          {!shareOpen && (
+            <button type="button" onClick={() => setShareOpen(true)} className={pill}>
+              <IconShare size={16} />
+              공유하기
+            </button>
+          )}
+          {isOwner && (
+            <Link href={`/r/${room.id}/settings`} className={pill}>
+              <IconSettings size={16} />
+              방 설정
+            </Link>
+          )}
+        </div>
       )}
+      {shareOpen && shareUrl && <SharePanel url={shareUrl} code={room.id} title={room.title} />}
 
-      <div role="tablist" className="flex gap-1 rounded-xl bg-zinc-100 p-1">
-        <button role="tab" type="button" aria-selected={tab === "results"} className={tabClass("results")} onClick={() => setTab("results")}>
-          결과 ({participants.length}명 참여)
+      <div role="tablist" className="flex gap-6 border-b-[1.5px] border-rule">
+        <button
+          role="tab"
+          type="button"
+          aria-selected={tab === "results"}
+          className={tabClass("results")}
+          onClick={() => setTab("results")}
+        >
+          <span className={`tabular-nums ${tab === "results" ? "hl-under" : ""}`}>결과 {participants.length}명</span>
         </button>
-        <button role="tab" type="button" aria-selected={tab === "input"} className={tabClass("input")} onClick={() => setTab("input")}>
-          내 시간 입력
+        <button
+          role="tab"
+          type="button"
+          aria-selected={tab === "input"}
+          className={tabClass("input")}
+          onClick={() => setTab("input")}
+        >
+          <span className={tab === "input" ? "hl-under" : ""}>내 시간 칠하기</span>
         </button>
       </div>
 
-      {notice === "저장했어요" && tab === "results" && (
-        <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm text-emerald-700">저장했어요</p>
+      {notice === "saved" && tab === "results" && (
+        <p role="status" className="-mt-2 text-sm">
+          <span className="hl-under-mint">저장함</span>
+        </p>
       )}
 
       {tab === "results" ? (
-        <section role="tabpanel" className="flex flex-col gap-6">
+        <section role="tabpanel" className="flex flex-col gap-8">
           <ResultsList candidates={candidates} total={participants.length} />
           {participants.length > 0 && (
             <div>
-              <h2 className="mb-2 text-sm font-semibold text-zinc-700">참여한 사람</h2>
+              <h2 className="mb-2 text-sm font-bold">참여한 사람</h2>
               <ul className="flex flex-wrap gap-2">
                 {participants.map((p) => (
-                  <li key={p.id} className="flex items-center gap-1 rounded-full bg-zinc-100 py-1 pr-1 pl-3 text-sm">
+                  <li
+                    key={p.id}
+                    className="flex items-center gap-0.5 rounded-full border border-ink bg-memo py-0.5 pr-0.5 pl-3 text-sm"
+                  >
                     {p.name}
                     <button
                       type="button"
                       aria-label={`${p.name} 삭제`}
                       onClick={() => remove(p)}
-                      className="flex h-6 w-6 items-center justify-center rounded-full text-zinc-400 active:bg-zinc-200"
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-ink-soft active:bg-rule active:text-ink"
                     >
-                      ×
+                      <IconClose size={14} />
                     </button>
                   </li>
                 ))}
@@ -173,56 +206,49 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
         <section role="tabpanel" className="flex flex-col gap-4">
           {editingName === null ? (
             <div className="flex flex-col gap-3">
-              <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-semibold text-zinc-700">내 이름</span>
-                <input
-                  className={inputClass}
-                  value={nameInput}
-                  maxLength={20}
-                  placeholder="이미 입력했다면 같은 이름으로 고칠 수 있어요"
-                  onChange={(e) => setNameInput(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && start()}
-                />
-              </label>
-              {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
-              <button
-                type="button"
-                onClick={start}
-                disabled={!today}
-                className="rounded-xl bg-violet-600 py-3 font-semibold text-white disabled:opacity-50"
-              >
-                시작
-              </button>
+              <TextField
+                label="내 이름"
+                value={nameInput}
+                maxLength={20}
+                placeholder="전에 적은 이름 쓰면 이어서 고칠 수 있음"
+                onChange={(e) => setNameInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && start()}
+                error={error}
+              />
+              <Button onClick={start} disabled={!today} className="w-full">
+                칠하러 가기
+              </Button>
             </div>
           ) : (
             <>
-              <div className="flex items-center justify-between">
-                <p className="font-semibold">{editingName}님의 시간</p>
+              <div className="flex items-center justify-between gap-3">
+                <p className="min-w-0 truncate text-lg font-bold">{editingName}의 시간</p>
                 <button
                   type="button"
                   onClick={() => {
                     setEditingName(null);
                     setNotice(null);
                   }}
-                  className="text-sm text-zinc-500 underline"
+                  className={buttonClass("quiet", "shrink-0")}
                 >
                   다른 이름으로
                 </button>
               </div>
-              {notice === "기존 입력을 불러왔어요" && (
-                <p className="rounded-xl bg-violet-50 px-4 py-2 text-sm text-violet-700">{notice}</p>
+              {notice === "loaded" && (
+                <p role="status" className="-mt-2 text-sm">
+                  <span className="hl-under-mint">전에 쓴 거 불러옴</span>
+                </p>
               )}
               {today && <AvailabilityEditor value={draft} onChange={setDraft} today={today} />}
-              <div className="sticky bottom-0 -mx-4 border-t border-zinc-100 bg-white/95 px-4 py-3 backdrop-blur">
-                {error && <p role="alert" className="mb-2 text-sm text-rose-600">{error}</p>}
-                <button
-                  type="button"
-                  onClick={save}
-                  disabled={saving}
-                  className="w-full rounded-xl bg-violet-600 py-3.5 font-bold text-white disabled:opacity-50"
-                >
+              <div className="sticky bottom-0 -mx-5 border-t-[1.5px] border-ink bg-paper px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                {error && (
+                  <div className="mb-2">
+                    <FieldError>{error}</FieldError>
+                  </div>
+                )}
+                <Button onClick={save} disabled={saving} className="w-full">
                   {saving ? "저장하는 중…" : "저장"}
-                </button>
+                </Button>
               </div>
             </>
           )}

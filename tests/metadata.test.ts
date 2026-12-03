@@ -14,17 +14,19 @@ const room = (description: string | null): Room => ({
 describe("buildRoomMetadata", () => {
   test("with description", () => {
     const m = buildRoomMetadata(room("고기 먹자"));
-    expect(m.title).toBe("📅 연말 송년회");
-    expect(m.description).toBe("고기 먹자 · 가능한 시간을 골라줘");
+    expect(m.title).toBe("연말 송년회");
+    expect(m.description).toBe("고기 먹자 · 되는 시간 칠하면 됨");
     expect(m.openGraph).toMatchObject({
-      title: "📅 연말 송년회",
-      description: "고기 먹자 · 가능한 시간을 골라줘",
+      title: "연말 송년회",
+      description: "고기 먹자 · 되는 시간 칠하면 됨",
       images: ["/og.png"],
+      siteName: "스케줄러",
     });
+    expect(JSON.stringify(m)).not.toMatch(/\p{Extended_Pictographic}/u);
   });
   test("without description", () => {
     const m = buildRoomMetadata(room(null));
-    expect(m.description).toBe("가능한 시간을 골라줘");
-    expect(m.openGraph).toMatchObject({ description: "가능한 시간을 골라줘" });
+    expect(m.description).toBe("되는 시간 칠하면 됨");
+    expect(m.openGraph).toMatchObject({ description: "되는 시간 칠하면 됨" });
   });
 });
