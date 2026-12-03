@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { paintBetween } from "@/lib/paint";
 import { SLOT_COUNT, dateLabel, slotStartLabel } from "@/lib/slots";
 import type { DateStr } from "@/lib/types";
 
@@ -21,18 +22,17 @@ function shortDate(date: DateStr) {
 export function SlotPainter({ date, slots, onChange }: Props) {
   const selected = new Set(slots);
   // 드래그 중 상태: 칠하기/지우기 모드와 진행 중인 집합
-  const drag = useRef<{ paint: boolean; set: Set<number>; pointerId: number } | null>(null);
+  const drag = useRef<{ paint: boolean; set: Set<number>; pointerId: number; last: number } | null>(null);
 
   const emit = (set: Set<number>) => onChange([...set].sort((a, b) => a - b));
 
   const apply = (index: number) => {
     const d = drag.current;
     if (!d) return;
-    const has = d.set.has(index);
-    if (d.paint === has) return;
-    if (d.paint) d.set.add(index);
-    else d.set.delete(index);
-    emit(d.set);
+    const before = d.set.size;
+    paintBetween(d.set, d.last, index, d.paint);
+    d.last = index;
+    if (d.set.size !== before) emit(d.set);
   };
 
   const slotFromPoint = (x: number, y: number): number | null => {
@@ -42,7 +42,7 @@ export function SlotPainter({ date, slots, onChange }: Props) {
 
   const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>, index: number) => {
     if (e.button !== 0) return;
-    drag.current = { paint: !selected.has(index), set: new Set(selected), pointerId: e.pointerId };
+    drag.current = { paint: !selected.has(index), set: new Set(selected), pointerId: e.pointerId, last: index };
     apply(index);
   };
 
@@ -76,11 +76,13 @@ export function SlotPainter({ date, slots, onChange }: Props) {
           {SLOT_INDICES.map((i) => (
             <div key={i} className="relative h-7">
               {i === AFTER_MIDNIGHT && (
-                <span className="absolute -top-2 left-0 text-[10px] font-medium text-violet-500">다음 날</span>
+                <span className="absolute top-[9px] right-2 text-[10px] font-medium text-violet-500">다음 날</span>
               )}
               {i % 2 === 0 && (
-                <span className="absolute top-0 right-2 -translate-y-1/2 text-xs tabular-nums text-zinc-400">
-                  {i === 0 ? "" : slotStartLabel(i)}
+                <span
+                  className={`absolute right-2 text-xs tabular-nums text-zinc-400 ${i === 0 ? "top-0" : "top-0 -translate-y-1/2"}`}
+                >
+                  {slotStartLabel(i)}
                 </span>
               )}
             </div>
