@@ -1,17 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useClientValue } from "@/lib/useToday";
 
 type Props = { url: string; title: string };
 
 export function SharePanel({ url, title }: Props) {
   const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
-  const [canShare, setCanShare] = useState(false);
+  const canShare = useClientValue(() => typeof navigator.share === "function");
   const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    setCanShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
-  }, []);
 
   useEffect(() => {
     if (status === "manual") inputRef.current?.select();

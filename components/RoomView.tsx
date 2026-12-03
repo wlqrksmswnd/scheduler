@@ -5,7 +5,7 @@ import { deleteParticipant, saveParticipant, subscribeParticipants } from "@/lib
 import { applyChange, isValidName, normalizeName } from "@/lib/participants";
 import { rankCandidates } from "@/lib/ranking";
 import { durationLabel, normalizeSlots } from "@/lib/slots";
-import { useToday } from "@/lib/useToday";
+import { useClientValue, useToday } from "@/lib/useToday";
 import type { Participant, Room, Slots } from "@/lib/types";
 import { AvailabilityEditor } from "./AvailabilityEditor";
 import { ResultsList } from "./ResultsList";
@@ -22,7 +22,7 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
   const [participants, setParticipants] = useState(initialParticipants);
   const [tab, setTab] = useState<Tab>(justCreated || initialParticipants.length > 0 ? "results" : "input");
   const [shareOpen, setShareOpen] = useState(justCreated);
-  const [shareUrl, setShareUrl] = useState("");
+  const shareUrl = useClientValue(() => `${window.location.origin}/r/${room.id}`);
 
   // 입력 탭 상태
   const [nameInput, setNameInput] = useState("");
@@ -31,10 +31,6 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    setShareUrl(`${window.location.origin}/r/${room.id}`);
-  }, [room.id]);
 
   useEffect(
     () => subscribeParticipants(room.id, (change) => setParticipants((list) => applyChange(list, change, room.id))),

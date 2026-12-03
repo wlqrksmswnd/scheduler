@@ -7,7 +7,7 @@ vi.mock("@/lib/supabase", () => ({ createServiceClient: vi.fn() }));
 
 const limit = vi.fn();
 const lt = vi.fn();
-const from = vi.fn((_table: string) => ({
+const from = vi.fn(() => ({
   select: () => ({ limit }),
   delete: () => ({ lt: (...args: unknown[]) => ({ select: () => lt(...args) }) }),
 }));
