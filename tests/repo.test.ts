@@ -6,10 +6,10 @@ type Result = { data: unknown; error: unknown };
 
 const state = vi.hoisted(() => ({
   queries: [] as { table: string; calls: { method: string; args: unknown[] }[] }[],
-  respond: (_q: { table: string; calls: { method: string; args: unknown[] }[] }): { data: unknown; error: unknown } => ({
-    data: null,
-    error: null,
-  }),
+  respond: ((): { data: unknown; error: unknown } => ({ data: null, error: null })) as (q: {
+    table: string;
+    calls: { method: string; args: unknown[] }[];
+  }) => { data: unknown; error: unknown },
   session: null as null | { user: { id: string } },
 }));
 
