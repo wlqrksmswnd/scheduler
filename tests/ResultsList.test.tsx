@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { ResultsList } from "@/components/ResultsList";
-import type { Candidate } from "@/lib/types";
+import type { Candidate, Participant } from "@/lib/types";
 
 const d = "2026-12-19";
 const all = ["a", "b", "c", "d", "민수"];
@@ -63,7 +63,7 @@ describe("ResultsList", () => {
 describe("ResultsGrid", () => {
   test("one column header per painted date", async () => {
     const { ResultsGrid } = await import("@/components/ResultsGrid");
-    const people = [
+    const people: Participant[] = [
       { id: "a", roomId: "r1", name: "a", slots: { "2026-12-19": [0, 1], "2026-12-20": [4] }, updatedAt: "" },
       { id: "b", roomId: "r1", name: "b", slots: { "2026-12-19": [1] }, updatedAt: "" },
     ];
