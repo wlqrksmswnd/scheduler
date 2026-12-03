@@ -67,8 +67,9 @@ export function SlotPainter({ date, slots, onChange }: Props) {
 
   return (
     <div>
-      <p className="mb-2 text-sm text-zinc-500">
-        {dateLabel(date)} · 되는 시간을 손가락으로 문질러 칠해 주세요
+      <p className="mb-2 text-sm">
+        <span className="font-bold tabular-nums">{dateLabel(date)}</span>
+        <span className="text-ink-soft"> · 손가락으로 문질러서 칠하면 됨</span>
       </p>
       <div className="flex select-none">
         {/* 라벨 열: 여기를 잡고 스크롤한다 */}
@@ -76,11 +77,11 @@ export function SlotPainter({ date, slots, onChange }: Props) {
           {SLOT_INDICES.map((i) => (
             <div key={i} className="relative h-7">
               {i === AFTER_MIDNIGHT && (
-                <span className="absolute top-[9px] right-2 text-[10px] font-medium text-violet-500">다음 날</span>
+                <span className="absolute top-[9px] right-2 text-[10px] font-bold text-ink">다음 날</span>
               )}
               {i % 2 === 0 && (
                 <span
-                  className={`absolute right-2 text-xs tabular-nums text-zinc-400 ${i === 0 ? "top-0" : "top-0 -translate-y-1/2"}`}
+                  className={`absolute right-2 text-xs tabular-nums text-ink-soft ${i === 0 ? "top-0" : "top-0 -translate-y-1/2"}`}
                 >
                   {slotStartLabel(i)}
                 </span>
@@ -89,7 +90,7 @@ export function SlotPainter({ date, slots, onChange }: Props) {
           ))}
         </div>
         <div
-          className="flex-1 touch-none overflow-hidden rounded-xl border border-zinc-200"
+          className="flex-1 touch-none overflow-hidden rounded-lg border-[1.5px] border-ink bg-memo"
           onPointerMove={onPointerMove}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
@@ -109,15 +110,15 @@ export function SlotPainter({ date, slots, onChange }: Props) {
                   onPointerDown(e, i);
                 }}
                 onClick={(e) => onClick(e, i)}
-                className={`block h-7 w-full ${i % 2 === 1 ? "border-b border-zinc-200" : "border-b border-dashed border-zinc-100"} ${
-                  i === AFTER_MIDNIGHT ? "border-t-2 border-t-violet-200" : ""
-                } ${on ? "bg-violet-500" : "bg-white"}`}
+                className={`block h-7 w-full ${i % 2 === 1 ? "border-b border-rule" : "border-b border-dashed border-rule/60"} ${
+                  i === AFTER_MIDNIGHT ? "border-t-[1.5px] border-dashed border-t-ink-soft" : ""
+                } ${on ? "hl-band" : ""}`}
               />
             );
           })}
         </div>
       </div>
-      <p className="mt-1 text-right text-xs text-zinc-400">~ 02:00</p>
+      <p className="mt-1 text-right text-xs text-ink-soft tabular-nums">~ 02:00</p>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { maxSelectableDate } from "@/lib/slots";
 import type { DateStr } from "@/lib/types";
+import { IconChevronRight } from "./icons";
 
 const WEEKDAY_HEADERS = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -33,18 +34,20 @@ export function DatePicker({ today, selected, onToggle }: Props) {
   const selectedSet = new Set(selected);
 
   return (
-    <div className="rounded-2xl border border-zinc-200 p-3">
+    <div className="rounded-lg border-[1.5px] border-ink bg-memo p-3">
       <div className="mb-2 flex items-center justify-between">
         <button
           type="button"
           aria-label="이전 달"
           disabled={!canPrev}
           onClick={() => shift(-1)}
-          className="h-9 w-9 rounded-full text-lg text-zinc-600 disabled:opacity-25"
+          className="flex h-10 w-10 items-center justify-center rounded-full text-ink active:bg-rule disabled:opacity-25"
         >
-          ‹
+          <span className="rotate-180">
+            <IconChevronRight size={20} />
+          </span>
         </button>
-        <span className="font-semibold">
+        <span className="font-bold tabular-nums">
           {view.y}년 {view.m}월
         </span>
         <button
@@ -52,14 +55,14 @@ export function DatePicker({ today, selected, onToggle }: Props) {
           aria-label="다음 달"
           disabled={!canNext}
           onClick={() => shift(1)}
-          className="h-9 w-9 rounded-full text-lg text-zinc-600 disabled:opacity-25"
+          className="flex h-10 w-10 items-center justify-center rounded-full text-ink active:bg-rule disabled:opacity-25"
         >
-          ›
+          <IconChevronRight size={20} />
         </button>
       </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-xs text-zinc-400">
+      <div className="grid grid-cols-7 gap-1 text-center text-xs text-ink-soft">
         {WEEKDAY_HEADERS.map((w, i) => (
-          <span key={w} className={i === 0 ? "text-rose-400" : i === 6 ? "text-sky-500" : undefined}>
+          <span key={w} className={i === 0 || i === 6 ? "font-bold text-ink" : undefined}>
             {w}
           </span>
         ))}
@@ -81,13 +84,13 @@ export function DatePicker({ today, selected, onToggle }: Props) {
               aria-pressed={isSelected}
               disabled={disabled}
               onClick={() => onToggle(date)}
-              className={`aspect-square rounded-full text-sm transition-colors ${
+              className={`aspect-square rounded-full text-sm tabular-nums transition-colors ${
                 isSelected
-                  ? "bg-violet-600 font-semibold text-white"
+                  ? "bg-hl font-bold text-ink"
                   : disabled
-                    ? "text-zinc-300"
-                    : "text-zinc-800 active:bg-violet-100"
-              } ${date === today && !isSelected ? "ring-1 ring-violet-300" : ""}`}
+                    ? "text-ink-soft/40"
+                    : "text-ink active:bg-rule"
+              } ${date === today ? "ring-[1.5px] ring-ink ring-inset" : ""}`}
             >
               {day}
             </button>
