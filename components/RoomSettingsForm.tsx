@@ -1,0 +1,81 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { updateRoom } from "@/lib/repo";
+import type { Room } from "@/lib/types";
+import { useAuth } from "@/lib/useAuth";
+import { IconArrowLeft } from "./icons";
+import { RoomInfoFields, roomInfoDraft, validateRoomInfo, type RoomInfoDraft } from "./RoomInfoFields";
+import { Button } from "./ui/Button";
+import { FieldError } from "./ui/TextField";
+
+/** 방장만 쓰는 화면. 화면에서 막는 건 편의이고, 실제로는 DB(RLS)가 막는다. */
+export function RoomSettingsForm({ room }: { room: Room }) {
+  const auth = useAuth();
+  const router = useRouter();
+  const roomPath = `/r/${room.id}`;
+  const isOwner = auth.status === "signedIn" && auth.user.id === room.ownerId;
+  const denied = auth.status === "signedOut" || (auth.status === "signedIn" && !isOwner);
+  const [draft, setDraft] = useState<RoomInfoDraft>(() => roomInfoDraft(room));
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (denied) router.replace(roomPath);
+  }, [denied, roomPath, router]);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (saving) return;
+    const checked = validateRoomInfo(draft);
+    if (!checked.ok) return setError(checked.error);
+    const { info } = checked;
+    setError(null);
+    if (
+      info.title === room.title &&
+      info.description === room.description &&
+      info.durationMinutes === room.durationMinutes
+    ) {
+      router.push(roomPath);
+      return;
+    }
+    setSaving(true);
+    try {
+      await updateRoom(room.id, info);
+      router.push(roomPath);
+    } catch {
+      setError("저장 못 함. 다시 해보셈");
+      setSaving(false);
+    }
+  };
+
+  return (
+    <>
+      <Link href={roomPath} className="inline-flex items-center gap-1 text-sm font-bold no-underline">
+        <IconArrowLeft size={18} />
+        방으로
+      </Link>
+      <h1 className="mt-5 text-2xl font-black">방 설정</h1>
+      <p className="mt-1 text-sm text-ink-soft break-words">{room.title}</p>
+      {!isOwner ? (
+        <div aria-hidden className="mt-6 h-64 rounded-lg bg-rule/70" />
+      ) : (
+        <form onSubmit={save} noValidate className="mt-6 flex flex-col gap-8">
+          <RoomInfoFields value={draft} onChange={setDraft} />
+          <div className="sticky bottom-0 -mx-5 border-t-[1.5px] border-ink bg-paper px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            {error && (
+              <div className="mb-2">
+                <FieldError>{error}</FieldError>
+              </div>
+            )}
+            <Button type="submit" disabled={saving} className="w-full">
+              {saving ? "저장하는 중…" : "저장"}
+            </Button>
+          </div>
+        </form>
+      )}
+    </>
+  );
+}
