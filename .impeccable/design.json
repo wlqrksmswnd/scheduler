@@ -1,0 +1,380 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T00:00:00Z",
+  "title": "Design System: 스케줄러",
+  "seededFrom": {
+    "seed": "seed:6971c9b2125945c0",
+    "direction": "위클리 플래너 + 형광펜 (IMPECCABLE'S PICK)",
+    "contract": ".impeccable/surfaces/app-page-tsx.md",
+    "seedDesignMd": "DESIGN.md SEED, written before implementation and refreshed from the shipped build on 2026-12-04"
+  },
+  "extensions": {
+    "colorMeta": {
+      "hl": {
+        "role": "primary",
+        "displayName": "형광펜 노랑",
+        "canonical": "oklch(90.9% 0.163 97.5)",
+        "tonalRamp": [
+          "#100b00",
+          "#2f2400",
+          "#514100",
+          "#775f00",
+          "#9d8000",
+          "#bba535",
+          "#dbca7d",
+          "#fbf0bc"
+        ]
+      },
+      "hl-pink": {
+        "role": "secondary",
+        "displayName": "형광펜 핑크",
+        "canonical": "oklch(77.9% 0.139 1.4)",
+        "tonalRamp": [
+          "#17050a",
+          "#3c1623",
+          "#662b3f",
+          "#94425d",
+          "#c35b7d",
+          "#de87a0",
+          "#f9b2c5",
+          "#ffdfec"
+        ]
+      },
+      "hl-mint": {
+        "role": "tertiary",
+        "displayName": "형광펜 민트",
+        "canonical": "oklch(81.9% 0.094 173.1)",
+        "tonalRamp": [
+          "#020e0a",
+          "#0a2c23",
+          "#184c3f",
+          "#276f5d",
+          "#3a947d",
+          "#71b5a1",
+          "#a3d6c6",
+          "#d5f8ec"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "미색 종이",
+        "canonical": "oklch(97.7% 0.007 80.7)",
+        "tonalRamp": [
+          "#0d0b08",
+          "#272521",
+          "#44423e",
+          "#63615d",
+          "#85827d",
+          "#a7a5a0",
+          "#ccc9c4",
+          "#f1eee9"
+        ]
+      },
+      "memo": {
+        "role": "neutral",
+        "displayName": "흰 메모지",
+        "canonical": "oklch(99.4% 0.007 88.6)",
+        "tonalRamp": [
+          "#0c0b08",
+          "#262521",
+          "#43423e",
+          "#63615d",
+          "#84827e",
+          "#a7a5a0",
+          "#cbc9c4",
+          "#f0eee9"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "연필 흑연",
+        "canonical": "oklch(33.2% 0.011 67.4)",
+        "tonalRamp": [
+          "#0e0a07",
+          "#29241f",
+          "#46413c",
+          "#66605b",
+          "#87817b",
+          "#aaa49e",
+          "#cec8c2",
+          "#f4ede7"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "흐린 연필",
+        "canonical": "oklch(51.8% 0.017 70.7)",
+        "tonalRamp": [
+          "#100a04",
+          "#2a241c",
+          "#484138",
+          "#686057",
+          "#898177",
+          "#aca39a",
+          "#d1c7bd",
+          "#f6ede2"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "모눈선",
+        "canonical": "oklch(92.4% 0.019 83.1)",
+        "tonalRamp": [
+          "#0f0a03",
+          "#2a241b",
+          "#474137",
+          "#666055",
+          "#888276",
+          "#aba498",
+          "#cfc8bc",
+          "#f5eee1"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "방 제목에만. OG 이미지의 큰 제목도 같은 서체."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "방 만들기, 방 설정, 로그인, 가입, 없는 방 화면 제목."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "1순위 후보의 가능 인원수."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "공유 패널의 방 코드."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "후보 날짜와 시간 범위, 칠하는 사람 이름."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "방 설명, 첫 화면 안내 문구."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "버튼, 탭, 입력칸 글자."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "입력칸 라벨, 섹션 제목, 알약 버튼."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "힌트, 시간 라벨, 범례. 격자 안은 11px, '다음 날'은 10px 700."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sticker",
+        "value": "3px 3px 0 #3a3530",
+        "purpose": "주 버튼과 1순위 후보 카드에만."
+      },
+      {
+        "name": "sticker-pressed",
+        "value": "1px 1px 0 #3a3530",
+        "purpose": "주 버튼을 누르는 순간. translate(2px, 2px)와 함께."
+      }
+    ],
+    "motion": [
+      {
+        "name": "press",
+        "value": "box-shadow, transform 100ms",
+        "purpose": "주 버튼이 눌려 내려앉는 전환."
+      },
+      {
+        "name": "date-select",
+        "value": "color, background-color 150ms",
+        "purpose": "달력 날짜 선택 색 전환."
+      }
+    ],
+    "highlighter": [
+      {
+        "name": "hl-under",
+        "value": "linear-gradient(transparent 55%, #ffe14d 55%, #ffe14d 92%, transparent 92%); border-radius: 2px 6px 3px 8px",
+        "purpose": "선택된 탭 밑줄."
+      },
+      {
+        "name": "hl-under-mint",
+        "value": "linear-gradient(transparent 55%, rgb(127 216 190 / 0.7) 55%, rgb(127 216 190 / 0.7) 92%, transparent 92%)",
+        "purpose": "완료 상태 문구."
+      },
+      {
+        "name": "hl-under-pink",
+        "value": "linear-gradient(transparent 55%, rgb(255 143 177 / 0.55) 55%, rgb(255 143 177 / 0.55) 92%, transparent 92%)",
+        "purpose": "오류 문구."
+      },
+      {
+        "name": "hl-stroke",
+        "value": "rgb(255 225 77 / 0.85); mix-blend-mode: multiply; caps 10px 6px / 4px 8px",
+        "purpose": "칠한 시간 칸의 세로 획."
+      },
+      {
+        "name": "heat",
+        "value": "rgb(255 225 77 / (0.15 + 0.75 * count / total))",
+        "purpose": "겹침 격자 농도."
+      },
+      {
+        "name": "paper-grid",
+        "value": "18px 18px grid of 1px #ece5d8 lines",
+        "purpose": "모든 화면 바탕의 모눈."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "스티커 그림자를 단 주 버튼. 하단 막대에서 폭을 꽉 채운다.",
+      "html": "<button class=\"ds-btn-primary\">저장</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: 'Gothic A1', 'Apple SD Gothic Neo', sans-serif; font-weight: 700; font-size: 16px; color: var(--color-ink, #3a3530); background: var(--color-memo, #fffdf8); border: 1.5px solid var(--color-ink, #3a3530); border-radius: 8px; padding: 12px 16px; box-shadow: 3px 3px 0 #3a3530; transition: box-shadow 100ms, transform 100ms; cursor: pointer; } .ds-btn-primary:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #3a3530; } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-ink, #3a3530); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "그림자 없는 보조 버튼. 복사, 입장.",
+      "html": "<button class=\"ds-btn-secondary\">링크 복사</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: 'Gothic A1', 'Apple SD Gothic Neo', sans-serif; font-weight: 700; font-size: 16px; color: var(--color-ink, #3a3530); background: var(--color-memo, #fffdf8); border: 1.5px solid var(--color-ink, #3a3530); border-radius: 8px; padding: 12px 16px; cursor: pointer; } .ds-btn-secondary:active { background: var(--color-paper, #faf7f2); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--color-ink, #3a3530); outline-offset: 2px; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "밑줄 글자 버튼. 다른 이름으로, 더 보기.",
+      "html": "<button class=\"ds-btn-quiet\">다른 이름으로</button>",
+      "css": ".ds-btn-quiet { font-family: 'Gothic A1', 'Apple SD Gothic Neo', sans-serif; font-weight: 700; font-size: 14px; color: var(--color-ink, #3a3530); background: none; border: none; padding: 4px; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; cursor: pointer; } .ds-btn-quiet:active { color: var(--color-ink-soft, #6f675e); } .ds-btn-quiet:focus-visible { outline: 2px solid var(--color-ink, #3a3530); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "text-field",
+      "description": "라벨 위, 힌트 아래. 포커스는 노랑 링, 오류는 핑크 테두리와 핑크 밑줄 문구.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">내 이름</span><input class=\"ds-field-input\" placeholder=\"전에 적은 이름 쓰면 이어서 고칠 수 있음\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: 'Gothic A1', 'Apple SD Gothic Neo', sans-serif; } .ds-field-label { font-size: 14px; font-weight: 700; color: var(--color-ink, #3a3530); } .ds-field-input { width: 100%; font: inherit; font-size: 16px; color: var(--color-ink, #3a3530); background: var(--color-memo, #fffdf8); border: 1.5px solid var(--color-ink, #3a3530); border-radius: 8px; padding: 12px; outline: none; } .ds-field-input::placeholder { color: var(--color-ink-soft, #6f675e); } .ds-field-input:focus { box-shadow: 0 0 0 2px var(--color-hl, #ffe14d); } .ds-field-input[aria-invalid=true] { border-color: var(--color-hl-pink, #ff8fb1); }"
+    },
+    {
+      "name": "Tabs",
+      "kind": "nav",
+      "refersTo": "tabs",
+      "description": "방 화면의 두 탭. 선택된 탭에 노랑 형광펜 밑줄.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab\" aria-selected=\"true\"><span class=\"ds-hl\">결과 5명</span></button><button class=\"ds-tab\" aria-selected=\"false\"><span>내 시간 칠하기</span></button></div>",
+      "css": ".ds-tabs { display: flex; gap: 24px; border-bottom: 1.5px solid var(--color-rule, #ece5d8); font-family: 'Gothic A1', 'Apple SD Gothic Neo', sans-serif; } .ds-tab { background: none; border: none; padding: 8px 0; font: inherit; font-size: 16px; font-weight: 700; color: var(--color-ink-soft, #6f675e); cursor: pointer; font-variant-numeric: tabular-nums; } .ds-tab[aria-selected=true] { color: var(--color-ink, #3a3530); } .ds-tab[aria-selected=true] .ds-hl { background-image: linear-gradient(transparent 55%, #ffe14d 55%, #ffe14d 92%, transparent 92%); background-repeat: no-repeat; padding-inline: 2px; margin-inline: -2px; border-radius: 2px 6px 3px 8px; } .ds-tab:focus-visible { outline: 2px solid var(--color-ink, #3a3530); outline-offset: 2px; }"
+    },
+    {
+      "name": "Pill",
+      "kind": "chip",
+      "refersTo": "pill",
+      "description": "공유하기, 방 설정 알약 버튼. 앞에 직접 그린 아이콘.",
+      "html": "<button class=\"ds-pill\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.1 14.6c-.1-3.6 0-7.3.1-10.9\"/><path d=\"M8.3 7.4c1.3-1.4 2.5-2.7 3.9-3.9 1.3 1.2 2.6 2.5 3.8 3.9\"/><path d=\"M8.6 10.6H6.2c-.4 3.2-.3 6.5 0 9.7 3.9.3 7.8.3 11.7 0 .3-3.2.3-6.5 0-9.7h-2.4\"/></svg>공유하기</button>",
+      "css": ".ds-pill { display: inline-flex; align-items: center; gap: 6px; font-family: 'Gothic A1', 'Apple SD Gothic Neo', sans-serif; font-size: 14px; font-weight: 700; color: var(--color-ink, #3a3530); background: var(--color-memo, #fffdf8); border: 1.5px solid var(--color-ink, #3a3530); border-radius: 9999px; padding: 6px 14px; cursor: pointer; } .ds-pill:active { background: var(--color-paper, #faf7f2); } .ds-pill:focus-visible { outline: 2px solid var(--color-ink, #3a3530); outline-offset: 2px; }"
+    },
+    {
+      "name": "Date Chip",
+      "kind": "chip",
+      "refersTo": "chip-date",
+      "description": "칠할 날짜를 고르는 칩. 지금 칠하는 날짜는 노랑.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">12/8 (화)</button><button class=\"ds-chip\" aria-pressed=\"false\">12/9 (수)</button></div>",
+      "css": ".ds-chips { display: flex; gap: 8px; } .ds-chip { font-family: 'Gothic A1', 'Apple SD Gothic Neo', sans-serif; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--color-ink, #3a3530); background: var(--color-memo, #fffdf8); border: 1.5px solid var(--color-ink, #3a3530); border-radius: 9999px; padding: 6px 12px; cursor: pointer; } .ds-chip[aria-pressed=true] { background: var(--color-hl, #ffe14d); font-weight: 700; } .ds-chip:focus-visible { outline: 2px solid var(--color-ink, #3a3530); outline-offset: 2px; }"
+    },
+    {
+      "name": "Top Candidate Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "결과 1순위. 스티커 그림자를 다는 유일한 카드.",
+      "html": "<div class=\"ds-top\"><p class=\"ds-top-when\">12/8 (화) 14:00~17:00</p><p class=\"ds-top-count\"><span>5</span><small>/5명 전원 가능</small></p></div>",
+      "css": ".ds-top { font-family: 'Gothic A1', 'Apple SD Gothic Neo', sans-serif; color: var(--color-ink, #3a3530); background: var(--color-memo, #fffdf8); border: 1.5px solid var(--color-ink, #3a3530); border-radius: 8px; padding: 16px; box-shadow: 3px 3px 0 #3a3530; } .ds-top p { margin: 0; } .ds-top-when { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; } .ds-top-count { margin-top: 4px !important; display: flex; align-items: baseline; } .ds-top-count span { font-size: 40px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; } .ds-top-count small { margin-left: 2px; font-size: 15px; font-weight: 700; }"
+    },
+    {
+      "name": "Brand Tape",
+      "kind": "custom",
+      "refersTo": "brand-tape",
+      "description": "민트 마스킹테이프 브랜드 라벨. 화면당 하나.",
+      "html": "<a class=\"ds-tape\" href=\"#\">스케줄러</a>",
+      "css": ".ds-tape { display: inline-block; transform: rotate(-2deg); background: rgb(127 216 190 / 0.85); padding: 4px 14px; font-family: 'Gothic A1', 'Apple SD Gothic Neo', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.025em; color: var(--color-ink, #3a3530); text-decoration: none; } .ds-tape:focus-visible { outline: 2px solid var(--color-ink, #3a3530); outline-offset: 2px; }"
+    },
+    {
+      "name": "Slot Painter",
+      "kind": "custom",
+      "description": "칠한 30분 칸이 이어지면 끝만 비스듬히 둥근 형광펜 한 획이 된다.",
+      "html": "<div class=\"ds-slots\"><div class=\"ds-slot\"></div><div class=\"ds-slot\"><span class=\"ds-stroke ds-cap-top\"></span></div><div class=\"ds-slot\"><span class=\"ds-stroke\"></span></div><div class=\"ds-slot\"><span class=\"ds-stroke ds-cap-bottom\"></span></div><div class=\"ds-slot\"></div></div>",
+      "css": ".ds-slots { width: 200px; background: var(--color-memo, #fffdf8); border: 1.5px solid var(--color-ink, #3a3530); border-radius: 8px; overflow: hidden; } .ds-slot { position: relative; height: 28px; border-bottom: 1px dashed rgb(236 229 216 / 0.6); } .ds-slot:nth-child(even) { border-bottom: 1px solid var(--color-rule, #ece5d8); } .ds-stroke { position: absolute; left: 6%; right: 6%; top: -1px; bottom: -1px; background: rgb(255 225 77 / 0.85); mix-blend-mode: multiply; } .ds-cap-top { top: 3px; border-top-left-radius: 10px 6px; border-top-right-radius: 4px 8px; } .ds-cap-bottom { bottom: 3px; border-bottom-left-radius: 4px 8px; border-bottom-right-radius: 10px 6px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "형광펜 그은 위클리 플래너",
+    "overview": "스케줄러는 문구점에서 산 위클리 플래너를 단톡방 친구들과 같이 쓰는 느낌이다. 바탕은 18px 모눈이 깔린 미색 종이이고, 사람들이 되는 시간을 형광펜으로 긋는다. 여러 사람이 같은 칸에 그으면 노랑이 덧칠돼 진해진다. 이 덧칠이 곧 결과다. 가장 진한 칸이 다 같이 되는 시간이다.\n\n분위기: 따뜻하고 유쾌하다. 유쾌함은 장식에서 나오지 않는다. 형광펜 획의 비스듬한 끝, 마스킹테이프 한 줄, 펜으로 그린 아이콘, 음슴체 문구에서 나온다.\n\n작업 화면이 먼저다. 플래너는 분위기를 빌려줄 뿐, 화면 구성을 정하지 않는다. 탭, 버튼, 입력칸, 달력은 누구나 아는 표준 컨트롤이고, 플래너는 색과 획과 테두리로만 입힌다. 종이 소품이 컨트롤을 흉내 내지 않는다.",
+    "keyCharacteristics": [
+      "미색 종이 바탕 전체에 연한 18px 모눈이 깔린다. 그 위에 흰 메모지 카드와 입력칸이 놓인다.",
+      "형광펜 노랑이 칠하기와 선택을 맡는다. 반투명이라 겹칠수록 진해진다.",
+      "잉크는 연필 흑연 두 자루다. 진한 흑연과 흐린 연필 말고 다른 회색은 없다.",
+      "테두리는 흑연색 1.5px 실선이다. 스티커처럼 떠 있는 오프셋 그림자는 주 버튼과 1순위 후보 카드에만 붙는다.",
+      "아이콘은 펜으로 그린 선 SVG를 직접 그린다. 이모지는 쓰지 않는다."
+    ],
+    "rules": [
+      {
+        "name": "The 형광펜은 의미다 Rule",
+        "body": "노랑은 \"되는 시간\"과 \"지금 고른 것\"에만 쓴다. 장식용 노랑 배경, 노랑 주 버튼, 노랑 아이콘은 금지다. 노랑이 보이면 누군가 칠했거나 지금 고른 것이다.",
+        "section": "colors"
+      },
+      {
+        "name": "The 두 자루 연필 Rule",
+        "body": "글자와 선은 연필 흑연과 흐린 연필 두 단계로만 쓴다. 순검정(#000), 차가운 회색, 파란 링크색을 섞지 않는다. 위계는 크기와 굵기로 만든다.",
+        "section": "colors"
+      },
+      {
+        "name": "The 덧칠 Rule",
+        "body": "결과의 농도는 반투명 노랑을 겹쳐서 만든다. 인원이 늘면 칸이 진해진다. 숫자를 읽지 않아도 가장 진한 칸이 답이어야 한다. 전원이 되는 칸은 흑연 1.5px 테두리로 한 덩어리로 묶는다.",
+        "section": "colors"
+      },
+      {
+        "name": "The 숫자는 시간표처럼 Rule",
+        "body": "시각, 날짜, 인원수, 방 코드는 모두 고정폭 숫자(tabular-nums)로 쓴다. 결과 목록에서 시간이 세로로 줄 맞춰 읽혀야 한다.",
+        "section": "typography"
+      },
+      {
+        "name": "The 제목체는 방 이름 하나 Rule",
+        "body": "Gowun Dodum은 방 제목에만 쓴다. 화면 제목, 버튼, 브랜드 테이프는 Gothic A1이다.",
+        "section": "typography"
+      },
+      {
+        "name": "The 종이는 번지지 않는다 Rule",
+        "body": "그림자는 blur 없는 흑연 오프셋 하나뿐이다.",
+        "section": "elevation"
+      },
+      {
+        "name": "The 스티커는 두 장 Rule",
+        "body": "오프셋 그림자는 주 버튼과 1순위 후보 카드 말고는 붙이지 않는다. 공유 패널, 목록, 격자, 입력칸은 테두리만 두른다.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do 모든 화면 바탕을 18px 모눈이 깔린 미색 종이(paper)로 깐다.",
+      "Do 칠한 시간과 겹침은 반투명 형광펜 노랑(hl)으로 표현해, 겹칠수록 진해지게 한다.",
+      "Do 글자와 선은 연필 흑연(ink)과 흐린 연필(ink-soft) 두 단계로만 쓰고, 위계는 크기와 굵기로 만든다.",
+      "Do 카드, 버튼, 입력칸은 흰 메모지(memo)에 흑연 1.5px 테두리, 8px 모서리로 만든다.",
+      "Do 시각, 날짜, 인원수, 코드는 고정폭 숫자로 쓴다.",
+      "Do 아이콘이 필요하면 직접 SVG를 그린다. 24px 격자, 1.75px 선, 둥근 끝, 글자색을 따른다.",
+      "Do 주 행동은 화면 하단 막대에 폭을 꽉 채운 주 버튼 하나로 둔다.",
+      "Do 상태 문구는 형광펜 밑줄로 표시한다. 완료는 민트, 오류는 핑크다.",
+      "Do 탭, 버튼, 입력, 달력은 표준 컨트롤 모양을 지키고, 플래너 분위기는 색, 획, 테두리로만 입힌다.",
+      "Do 문구는 음슴체로 쓴다 (예: \"되는 시간 칠하면 됨\", \"저장함\")."
+    ],
+    "donts": [
+      "Don't 이모지를 쓰지 않는다. 제목, 버튼, 결과 순위, 빈 화면, 카톡 미리보기 문구 어디에도 쓰지 않는다. 순위는 숫자로, 아이콘은 직접 그린 SVG로 대신한다.",
+      "Don't 아이콘 라이브러리(Lucide, Heroicons 등)나 아이콘 폰트를 가져다 쓰지 않는다.",
+      "Don't 형광펜 노랑을 장식 배경이나 주 버튼 색으로 쓰지 않는다.",
+      "Don't 순검정, 차가운 회색, 보라·파랑 계열 브랜드색을 쓰지 않는다. 예전 보라색(violet) 테마는 버린다.",
+      "Don't blur 그림자, 부드럽게 번지는 색 그라데이션, 유리 효과, 광택을 쓰지 않는다. 형광펜 띠와 모눈처럼 경계가 딱 끊기는 획은 괜찮다.",
+      "Don't 오프셋 그림자를 주 버튼과 1순위 후보 카드 밖으로 늘리지 않는다.",
+      "Don't Gowun Dodum을 앱 화면에서 방 제목 밖에 쓰지 않는다. 앱 밖에서는 OG 이미지 제목만 예외다.",
+      "Don't 마스킹테이프, 스티커 같은 종이 소품을 화면 곳곳에 흩뿌리지 않는다. 테이프는 브랜드 라벨 하나다."
+    ]
+  }
+}
