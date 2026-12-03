@@ -1,0 +1,164 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+type Call = { method: string; args: unknown[] };
+type Query = { table: string; calls: Call[] };
+type Result = { data: unknown; error: unknown };
+
+const state = vi.hoisted(() => ({
+  queries: [] as { table: string; calls: { method: string; args: unknown[] }[] }[],
+  respond: (_q: { table: string; calls: { method: string; args: unknown[] }[] }): { data: unknown; error: unknown } => ({
+    data: null,
+    error: null,
+  }),
+  session: null as null | { user: { id: string } },
+}));
+
+function makeBuilder(q: Query) {
+  const builder: Record<string, unknown> = {};
+  for (const m of ["insert", "select", "eq", "order", "update", "upsert"]) {
+    builder[m] = (...args: unknown[]) => {
+      q.calls.push({ method: m, args });
+      return builder;
+    };
+  }
+  const finish = (m: string) => () => {
+    q.calls.push({ method: m, args: [] });
+    return Promise.resolve(state.respond(q));
+  };
+  builder.single = finish("single");
+  builder.maybeSingle = finish("maybeSingle");
+  builder.then = (ok: (r: Result) => unknown, bad: (e: unknown) => unknown) =>
+    Promise.resolve(state.respond(q)).then(ok, bad);
+  return builder;
+}
+
+const from = vi.fn((table: string) => {
+  const q: Query = { table, calls: [] };
+  state.queries.push(q);
+  return makeBuilder(q);
+});
+
+vi.mock("@/lib/supabase", () => ({
+  getSupabase: () => ({
+    from,
+    auth: { getSession: async () => ({ data: { session: state.session }, error: null }) },
+  }),
+}));
+
+import { createRoom, getRoom, listMyRooms, updateRoom } from "@/lib/repo";
+import { AuthFailure } from "@/lib/auth";
+
+const roomRow = (id = "K7M2QX") => ({
+  id,
+  title: "연말",
+  description: null,
+  duration_minutes: null,
+  created_at: "2026-12-03T00:00:00Z",
+  owner_id: "u1",
+});
+const participantRow = {
+  id: "p1",
+  room_id: "K7M2QX",
+  name: "민수",
+  slots: {},
+  updated_at: "2026-12-03T00:00:00Z",
+};
+
+const inserts = () => state.queries.filter((q) => q.table === "rooms" && q.calls.some((c) => c.method === "insert"));
+const insertedRow = (q: Query) => q.calls.find((c) => c.method === "insert")!.args[0] as Record<string, unknown>;
+
+beforeEach(() => {
+  state.queries = [];
+  state.session = { user: { id: "u1" } };
+  from.mockClear();
+});
+
+describe("createRoom", () => {
+  const input = { title: "연말", description: null, durationMinutes: null };
+  const host = { name: "민수", slots: {} };
+
+  test("retries on 23505 with a new code", async () => {
+    let n = 0;
+    state.respond = (q) => {
+      if (q.table === "participants") return { data: participantRow, error: null };
+      n++;
+      return n === 1 ? { data: null, error: { code: "23505" } } : { data: roomRow(), error: null };
+    };
+    const { room } = await createRoom(input, host);
+    expect(room.ownerId).toBe("u1");
+    const rows = inserts().map(insertedRow);
+    expect(rows).toHaveLength(2);
+    for (const r of rows) {
+      expect(r.id).toMatch(/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/);
+      expect(r.owner_id).toBe("u1");
+    }
+    expect(rows[0].id).not.toBe(rows[1].id);
+  });
+
+  test("gives up after 5 conflicts", async () => {
+    state.respond = () => ({ data: null, error: { code: "23505" } });
+    await expect(createRoom(input, host)).rejects.toBeTruthy();
+    expect(inserts()).toHaveLength(5);
+  });
+
+  test("other insert errors are not retried", async () => {
+    state.respond = () => ({ data: null, error: { code: "42501" } });
+    await expect(createRoom(input, host)).rejects.toBeTruthy();
+    expect(inserts()).toHaveLength(1);
+  });
+
+  test("without session rejects with AuthFailure", async () => {
+    state.session = null;
+    await expect(createRoom(input, host)).rejects.toBeInstanceOf(AuthFailure);
+    expect(from).not.toHaveBeenCalled();
+  });
+});
+
+describe("getRoom", () => {
+  test("normalizes the code before querying", async () => {
+    state.respond = () => ({ data: roomRow(), error: null });
+    const room = await getRoom("k7m2qx");
+    expect(room?.id).toBe("K7M2QX");
+    expect(state.queries[0].calls).toContainEqual({ method: "eq", args: ["id", "K7M2QX"] });
+  });
+
+  test("invalid code returns null without querying", async () => {
+    expect(await getRoom("nope")).toBeNull();
+    expect(from).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateRoom", () => {
+  test("rejects when no row comes back", async () => {
+    state.respond = () => ({ data: null, error: null });
+    await expect(
+      updateRoom("K7M2QX", { title: "새 제목", description: null, durationMinutes: 180 }),
+    ).rejects.toBeTruthy();
+  });
+
+  test("updates only the room info columns", async () => {
+    state.respond = () => ({ data: { ...roomRow(), title: "새 제목" }, error: null });
+    const room = await updateRoom("K7M2QX", { title: " 새 제목 ", description: " ", durationMinutes: 180 });
+    expect(room.title).toBe("새 제목");
+    const upd = state.queries[0].calls.find((c) => c.method === "update")!.args[0];
+    expect(upd).toEqual({ title: "새 제목", description: null, duration_minutes: 180 });
+    expect(state.queries[0].calls).toContainEqual({ method: "eq", args: ["id", "K7M2QX"] });
+  });
+});
+
+describe("listMyRooms", () => {
+  test("filters by owner and orders newest first", async () => {
+    state.respond = () => ({ data: [roomRow("AAAAAA"), roomRow("BBBBBB")], error: null });
+    const rooms = await listMyRooms();
+    expect(rooms.map((r) => r.id)).toEqual(["AAAAAA", "BBBBBB"]);
+    const calls = state.queries[0].calls;
+    expect(calls).toContainEqual({ method: "eq", args: ["owner_id", "u1"] });
+    expect(calls).toContainEqual({ method: "order", args: ["created_at", { ascending: false }] });
+  });
+
+  test("signed out returns an empty list", async () => {
+    state.session = null;
+    expect(await listMyRooms()).toEqual([]);
+    expect(from).not.toHaveBeenCalled();
+  });
+});

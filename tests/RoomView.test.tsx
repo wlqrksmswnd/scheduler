@@ -12,7 +12,7 @@ vi.mock("@/lib/repo", () => ({
   listParticipants: vi.fn(),
 }));
 
-const room: Room = { id: "r1", title: "연말 송년회", description: "고기 먹자", durationMinutes: 180, createdAt: "" };
+const room: Room = { id: "r1", title: "연말 송년회", description: "고기 먹자", durationMinutes: 180, createdAt: "", ownerId: "owner1" };
 const p = (id: string, name: string, slots = {}): Participant => ({ id, roomId: "r1", name, slots, updatedAt: "" });
 
 let emit: (c: ParticipantChange) => void = () => {};

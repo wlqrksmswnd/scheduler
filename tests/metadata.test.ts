@@ -8,6 +8,7 @@ const room = (description: string | null): Room => ({
   description,
   durationMinutes: null,
   createdAt: "",
+  ownerId: "u1",
 });
 
 describe("buildRoomMetadata", () => {

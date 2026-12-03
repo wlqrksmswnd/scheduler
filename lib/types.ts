@@ -7,7 +7,22 @@ export type Room = {
   description: string | null;
   durationMinutes: number | null;
   createdAt: string;
+  ownerId: string;
 };
+
+/** 방장이 고칠 수 있는 방 정보 */
+export type RoomInfo = {
+  title: string;
+  description: string | null;
+  durationMinutes: number | null;
+};
+
+export type Account = { id: string; username: string; nickname: string };
+
+export type AuthState =
+  | { status: "loading" }
+  | { status: "signedOut" }
+  | { status: "signedIn"; user: Account };
 
 export type Participant = {
   id: string;

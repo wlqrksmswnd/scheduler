@@ -1,8 +1,9 @@
-import { nanoid } from "nanoid";
+import { AuthFailure } from "./auth";
 import { normalizeName } from "./participants";
+import { generateRoomCode, isRoomCode, normalizeRoomCode } from "./roomCode";
 import { normalizeSlots, todayKST } from "./slots";
 import { getSupabase } from "./supabase";
-import type { Participant, ParticipantChange, Room, Slots } from "./types";
+import type { Participant, ParticipantChange, Room, RoomInfo, Slots } from "./types";
 
 type RoomRow = {
   id: string;
@@ -10,6 +11,7 @@ type RoomRow = {
   description: string | null;
   duration_minutes: number | null;
   created_at: string;
+  owner_id: string;
 };
 
 type ParticipantRow = {
@@ -26,7 +28,21 @@ const toRoom = (r: RoomRow): Room => ({
   description: r.description,
   durationMinutes: r.duration_minutes,
   createdAt: r.created_at,
+  ownerId: r.owner_id,
 });
+
+const CREATE_ATTEMPTS = 5;
+
+const roomInfoRow = (input: RoomInfo) => ({
+  title: input.title.trim(),
+  description: input.description?.trim() || null,
+  duration_minutes: input.durationMinutes,
+});
+
+async function currentUserId(): Promise<string | null> {
+  const { data } = await getSupabase().auth.getSession();
+  return data.session?.user.id ?? null;
+}
 
 // 저장된 슬롯은 그대로 읽는다. 지난 날짜는 화면 쪽(normalizeSlots, rankCandidates)에서 거른다.
 const toParticipant = (r: ParticipantRow): Participant => ({
@@ -37,30 +53,60 @@ const toParticipant = (r: ParticipantRow): Participant => ({
   updatedAt: r.updated_at,
 });
 
+/** 로그인한 방장만 만든다. 코드가 이미 있는 방과 겹치면 새 코드로 다시 시도한다. */
 export async function createRoom(
-  input: { title: string; description: string | null; durationMinutes: number | null },
+  input: RoomInfo,
   host: { name: string; slots: Slots },
 ): Promise<{ room: Room; host: Participant }> {
-  const { data, error } = await getSupabase()
-    .from("rooms")
-    .insert({
-      id: nanoid(10),
-      title: input.title.trim(),
-      description: input.description?.trim() || null,
-      duration_minutes: input.durationMinutes,
-    })
-    .select()
-    .single();
-  if (error) throw error;
-  const room = toRoom(data as RoomRow);
+  const ownerId = await currentUserId();
+  if (!ownerId) throw new AuthFailure("unknown");
+  let room: Room | null = null;
+  for (let attempt = 1; !room; attempt++) {
+    const { data, error } = await getSupabase()
+      .from("rooms")
+      .insert({ id: generateRoomCode(), owner_id: ownerId, ...roomInfoRow(input) })
+      .select()
+      .single();
+    if (!error) room = toRoom(data as RoomRow);
+    else if (error.code !== "23505" || attempt >= CREATE_ATTEMPTS) throw error;
+  }
   const hostParticipant = await saveParticipant(room.id, host.name, host.slots);
   return { room, host: hostParticipant };
 }
 
-export async function getRoom(id: string): Promise<Room | null> {
+/** 손으로 친 코드도 받는다. 코드 모양이 아니면 조회하지 않고 null이다. */
+export async function getRoom(code: string): Promise<Room | null> {
+  const id = normalizeRoomCode(code);
+  if (!isRoomCode(id)) return null;
   const { data, error } = await getSupabase().from("rooms").select().eq("id", id).maybeSingle();
   if (error) throw error;
   return data ? toRoom(data as RoomRow) : null;
+}
+
+/** 방장만 된다. RLS가 막으면 행이 안 돌아오므로 실패로 본다. */
+export async function updateRoom(id: string, input: RoomInfo): Promise<Room> {
+  const { data, error } = await getSupabase()
+    .from("rooms")
+    .update(roomInfoRow(input))
+    .eq("id", id)
+    .select()
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("방 정보를 고치지 못함");
+  return toRoom(data as RoomRow);
+}
+
+/** 로그인한 사람이 만든 방, 최근 것부터. */
+export async function listMyRooms(): Promise<Room[]> {
+  const ownerId = await currentUserId();
+  if (!ownerId) return [];
+  const { data, error } = await getSupabase()
+    .from("rooms")
+    .select()
+    .eq("owner_id", ownerId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data as RoomRow[]).map(toRoom);
 }
 
 export async function listParticipants(roomId: string): Promise<Participant[]> {
