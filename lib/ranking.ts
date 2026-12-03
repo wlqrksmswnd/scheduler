@@ -31,26 +31,15 @@ export function rankCandidates(
       for (const s of p.slots[date] ?? []) avail[s] |= 1 << pi;
     });
 
-    const seen = new Set<string>();
-    for (const set of new Set(avail.filter((m) => m !== 0))) {
-      let s = 0;
-      while (s < SLOT_COUNT) {
-        if ((avail[s] & set) !== set) {
-          s++;
-          continue;
-        }
-        let e = s;
-        let mask = avail[s];
-        while (e < SLOT_COUNT && (avail[e] & set) === set) {
-          mask &= avail[e];
-          e++;
-        }
-        const key = `${s}-${e}`;
-        if (e - s >= minLen && !seen.has(key)) {
-          seen.add(key);
-          raws.push({ date, start: s, end: e, mask });
-        }
-        s = e;
+    // 시작 칸마다 끝을 늘려 가며 가능 인원의 교집합을 유지한다. 다음 칸에서 인원이 줄어들거나
+    // 하루가 끝나는 지점의 구간만 후보로 둔다. 그 밖의 구간은 같은 인원으로 더 긴 구간에 포함된다.
+    for (let s = 0; s < SLOT_COUNT; s++) {
+      let mask = avail[s];
+      for (let e = s + 1; mask !== 0; e++) {
+        const next = e < SLOT_COUNT ? mask & avail[e] : 0;
+        if (next !== mask && e - s >= minLen) raws.push({ date, start: s, end: e, mask });
+        if (e >= SLOT_COUNT) break;
+        mask = next;
       }
     }
   }
