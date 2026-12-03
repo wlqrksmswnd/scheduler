@@ -61,10 +61,11 @@ describe("RoomCodeForm", () => {
     expect(getRoom).not.toHaveBeenCalled();
   });
 
-  test("ambiguous letters are a 6-character error, not a crash", async () => {
+  test("6 characters with an excluded letter is no such room, without lookup", async () => {
     render(<RoomCodeForm />);
     await enter("K7M2Q0");
-    expect(screen.getByRole("alert")).toHaveTextContent("코드는 6자리임");
+    expect(screen.getByRole("alert")).toHaveTextContent("그런 방 없음");
+    expect(getRoom).not.toHaveBeenCalled();
   });
 
   test("missing room stays on home", async () => {

@@ -19,7 +19,9 @@ export function RoomCodeForm() {
     e.preventDefault();
     if (busy) return;
     const code = normalizeRoomCode(value);
-    if (!isRoomCode(code)) return setError("코드는 6자리임");
+    if (code.length !== 6) return setError("코드는 6자리임");
+    // 6자리지만 코드에 안 쓰는 글자(0, O, 1, I, L)가 섞였으면 그런 방은 있을 수 없다.
+    if (!isRoomCode(code)) return setError("그런 방 없음");
     setError(null);
     setBusy(true);
     try {

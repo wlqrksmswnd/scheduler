@@ -1,5 +1,5 @@
 import type { User } from "@supabase/supabase-js";
-import { emailToUsername, usernameToEmail } from "./account";
+import { emailToUsername, isValidUsername, normalizeUsername, usernameToEmail } from "./account";
 import { normalizeName } from "./participants";
 import { getSupabase } from "./supabase";
 import type { Account } from "./types";
@@ -48,6 +48,8 @@ export function signUp(username: string, nickname: string, password: string): Pr
 
 export function signIn(username: string, password: string): Promise<Account> {
   return guard(async () => {
+    // 아이디 규칙에 안 맞으면 그런 계정은 없다. 이메일 형식 오류로 엉뚱한 안내가 나가지 않게 먼저 거른다.
+    if (!isValidUsername(normalizeUsername(username))) throw new AuthFailure("badCredentials");
     const { data, error } = await getSupabase().auth.signInWithPassword({
       email: usernameToEmail(username),
       password,

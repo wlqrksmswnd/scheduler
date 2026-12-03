@@ -64,6 +64,12 @@ describe("signIn", () => {
     await expect(signIn("minsu", "123456")).rejects.toMatchObject({ code: "badCredentials" });
   });
 
+  test("a username that can never be valid is badCredentials without calling supabase", async () => {
+    await expect(signIn("min su", "123456")).rejects.toMatchObject({ code: "badCredentials" });
+    await expect(signIn("민수", "123456")).rejects.toMatchObject({ code: "badCredentials" });
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
   test("thrown network error → unknown", async () => {
     auth.signInWithPassword.mockRejectedValue(new TypeError("fetch failed"));
     await expect(signIn("minsu", "123456")).rejects.toMatchObject({ code: "unknown" });

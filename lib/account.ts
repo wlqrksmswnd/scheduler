@@ -29,10 +29,20 @@ export function isValidPassword(s: string): boolean {
   return s.length >= PASSWORD_MIN;
 }
 
-/** 로그인 뒤 돌아갈 곳. 이 사이트 안의 경로만 따르고, 아니면 메인으로 보낸다. */
+/**
+ * 로그인 뒤 돌아갈 곳. 이 사이트 안의 경로만 따르고, 아니면 메인으로 보낸다.
+ * URL 파서는 탭과 줄바꿈을 지우므로("/\t/evil.com" → "//evil.com") 브라우저와 같은 방식으로 풀어서 본다.
+ */
 export function safeNextPath(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/";
-  return next;
+  if (!next || !next.startsWith("/")) return "/";
+  const base = "http://same.invalid";
+  try {
+    const url = new URL(next, base);
+    if (url.origin !== base) return "/";
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return "/";
+  }
 }
 
 /** "12/3 만듦" (KST 날짜) */
