@@ -11,9 +11,11 @@ type Props = {
   value: Slots;
   onChange: (slots: Slots) => void;
   today: DateStr;
+  /** 내 형광펜 색. 칠한 칸과 지금 칠하는 날짜 칩에 쓴다 */
+  color?: string;
 };
 
-export function AvailabilityEditor({ value, onChange, today }: Props) {
+export function AvailabilityEditor({ value, onChange, today, color }: Props) {
   const dates = Object.keys(value).sort();
   const [active, setActive] = useState<DateStr | null>(null);
   const current = active && value[active] ? active : (dates[0] ?? null);
@@ -33,7 +35,7 @@ export function AvailabilityEditor({ value, onChange, today }: Props) {
     <div className="flex flex-col gap-4">
       <div>
         <h3 className="mb-2 text-sm font-bold">1. 되는 날짜 다 고르기</h3>
-        <DatePicker today={today} selected={dates} onToggle={toggleDate} />
+        <DatePicker today={today} selected={dates} onToggle={toggleDate} color={color} />
       </div>
       {current && (
         <div>
@@ -47,6 +49,7 @@ export function AvailabilityEditor({ value, onChange, today }: Props) {
                   type="button"
                   onClick={() => setActive(d)}
                   aria-pressed={d === current}
+                  style={d === current && color ? { backgroundColor: color } : undefined}
                   className={`flex shrink-0 items-center gap-1 rounded-full border-[1.5px] px-3 py-1.5 text-sm tabular-nums ${
                     d === current
                       ? "border-ink bg-hl font-bold text-ink"
@@ -63,6 +66,7 @@ export function AvailabilityEditor({ value, onChange, today }: Props) {
             key={current}
             date={current}
             slots={value[current]}
+            color={color}
             onChange={(slots) => onChange({ ...value, [current]: slots })}
           />
         </div>

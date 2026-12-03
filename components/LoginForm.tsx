@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { JOINED_USERNAME_KEY, safeNextPath } from "@/lib/account";
 import { AuthFailure, signIn } from "@/lib/auth";
+import { useClientValue } from "@/lib/useToday";
 import { AuthShell, withNext } from "./AuthShell";
 import { PasswordField } from "./PasswordField";
 import { TextField } from "./ui/TextField";
@@ -13,18 +14,20 @@ export function LoginForm() {
   const params = useSearchParams();
   const next = params.get("next");
   const joined = params.get("joined") === "1";
-  const [username, setUsername] = useState("");
+  // 가입 직후면 방금 만든 아이디를 미리 채운다. 직접 고치기 시작하면 그 값을 쓴다.
+  const joinedUsername = useClientValue(() => {
+    if (!joined) return "";
+    try {
+      return sessionStorage.getItem(JOINED_USERNAME_KEY) ?? "";
+    } catch {
+      return "";
+    }
+  });
+  const [typed, setUsername] = useState<string | null>(null);
+  const username = typed ?? joinedUsername ?? "";
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (!joined) return;
-    try {
-      const saved = sessionStorage.getItem(JOINED_USERNAME_KEY);
-      if (saved) setUsername((u) => u || saved);
-    } catch {}
-  }, [joined]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

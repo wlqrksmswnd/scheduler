@@ -1,26 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { deleteParticipant, listParticipants, saveParticipant, subscribeParticipants } from "@/lib/repo";
-import { applyChange, isValidName, normalizeName } from "@/lib/participants";
+import { applyChange, normalizeName } from "@/lib/participants";
+import { pickPaintColor, saveMe, useStoredMe } from "@/lib/me";
 import { rankCandidates } from "@/lib/ranking";
 import { durationLabel, normalizeSlots } from "@/lib/slots";
 import { useAuth } from "@/lib/useAuth";
 import { useClientValue, useToday } from "@/lib/useToday";
 import type { Participant, Room, Slots } from "@/lib/types";
 import { AvailabilityEditor } from "./AvailabilityEditor";
+import { NameDialog } from "./NameDialog";
 import { IconClose, IconSettings, IconShare } from "./icons";
 import { ResultsGrid } from "./ResultsGrid";
 import { ResultsList } from "./ResultsList";
 import { SharePanel } from "./SharePanel";
 import { BrandTape } from "./ui/BrandTape";
 import { Button, buttonClass } from "./ui/Button";
-import { FieldError, TextField } from "./ui/TextField";
+import { FieldError } from "./ui/TextField";
 
 type Props = { room: Room; initialParticipants: Participant[]; justCreated: boolean };
 type Tab = "results" | "input";
-type Notice = "loaded" | "saved" | null;
+
 
 const pill =
   "inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-memo px-3.5 py-1.5 text-sm font-bold no-underline active:bg-paper";
@@ -34,11 +36,15 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
   const [shareOpen, setShareOpen] = useState(justCreated);
   const shareUrl = useClientValue(() => `${window.location.origin}/r/${room.id}`);
 
-  // 입력 탭 상태
-  const [nameInput, setNameInput] = useState("");
-  const [editingName, setEditingName] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Slots>({});
-  const [notice, setNotice] = useState<Notice>(null);
+  // 입력 탭 상태. me는 이 방에서 내 이름과 형광펜 색이고, 브라우저에 기억해 둔다.
+  const storedMe = useStoredMe(room.id);
+  const hydrated = storedMe !== undefined;
+  const me = storedMe ?? null;
+  const editingName = me?.name ?? null;
+  const [nameDialog, setNameDialog] = useState<"auto" | "open" | "closed">("auto");
+  // 칠하던 것. 이름이 바뀌면 그 이름으로 저장된 시간부터 다시 시작한다.
+  const [edit, setEdit] = useState<{ name: string; slots: Slots } | null>(null);
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -71,19 +77,37 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
     [participants, room.durationMinutes, today],
   );
 
-  const start = () => {
-    if (!today) return;
-    if (!isValidName(nameInput)) {
-      setError("이름 적어주셈 (20자까지)");
-      return;
-    }
-    const name = normalizeName(nameInput);
-    const existing = participants.find((p) => p.name === name);
-    setError(null);
-    setEditingName(name);
-    setDraft(existing ? normalizeSlots(existing.slots, today) : {});
-    setNotice(existing ? "loaded" : null);
+  const existing = editingName ? participants.find((p) => p.name === editingName) : undefined;
+  const touched = edit !== null && edit.name === editingName;
+  const draft: Slots = touched ? edit.slots : existing && today ? normalizeSlots(existing.slots, today) : {};
+  const setDraft = (slots: Slots) => {
+    if (editingName) setEdit({ name: editingName, slots });
   };
+  const loadedNotice = Boolean(existing) && !touched;
+
+  // 로그인했는데 이 방에서 쓴 이름이 없으면 닉네임과 새 형광펜으로 기억해 둔다.
+  useEffect(() => {
+    if (hydrated && !me && auth.status === "signedIn") {
+      saveMe(room.id, { name: normalizeName(auth.user.nickname), color: pickPaintColor() });
+    }
+  }, [hydrated, me, auth, room.id]);
+
+  // 로그인 안 했고 기억한 이름도 없으면 들어오자마자 이름부터 묻는다.
+  const askName =
+    nameDialog === "open" || (nameDialog === "auto" && hydrated && !me && auth.status === "signedOut");
+
+  const submitName = (raw: string) => {
+    const name = normalizeName(raw);
+    // 같은 이름이면 색도 그대로, 다른 사람이면 새 형광펜을 집는다.
+    saveMe(room.id, { name, color: me && me.name === name ? me.color : pickPaintColor() });
+    setEdit(null);
+    setError(null);
+    setSaved(false);
+    setNameDialog("closed");
+    setTab("input");
+  };
+
+  const closeNameDialog = useCallback(() => setNameDialog("closed"), []);
 
   const save = async () => {
     if (!editingName || !today) return;
@@ -92,7 +116,8 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
     try {
       const saved = await saveParticipant(room.id, editingName, normalizeSlots(draft, today));
       setParticipants((list) => applyChange(list, { type: "upsert", participant: saved }, room.id));
-      setNotice("saved");
+      setEdit(null);
+      setSaved(true);
       setTab("results");
     } catch {
       setError("저장 못 함. 다시 해보셈");
@@ -106,10 +131,7 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
     try {
       await deleteParticipant(p.id);
       setParticipants((list) => applyChange(list, { type: "delete", id: p.id }, room.id));
-      if (editingName === p.name) {
-        setEditingName(null);
-        setDraft({});
-      }
+      if (editingName === p.name) setEdit(null);
     } catch {
       window.alert("못 지움. 다시 해보셈");
     }
@@ -170,7 +192,7 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
         </button>
       </div>
 
-      {notice === "saved" && tab === "results" && (
+      {saved && tab === "results" && (
         <p role="status" className="-mt-2 text-sm">
           <span className="hl-under-mint">저장함</span>
         </p>
@@ -208,17 +230,9 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
         <section role="tabpanel" className="flex flex-col gap-4">
           {editingName === null ? (
             <div className="flex flex-col gap-3">
-              <TextField
-                label="내 이름"
-                value={nameInput}
-                maxLength={20}
-                placeholder="전에 적은 이름 쓰면 이어서 고칠 수 있음"
-                onChange={(e) => setNameInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && start()}
-                error={error}
-              />
-              <Button onClick={start} disabled={!today} className="w-full">
-                칠하러 가기
+              <p className="text-sm text-ink-soft">이름부터 적으면 칠할 수 있음</p>
+              <Button onClick={() => setNameDialog("open")} disabled={!today} className="w-full">
+                이름 적고 칠하기
               </Button>
             </div>
           ) : (
@@ -227,21 +241,18 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
                 <p className="min-w-0 truncate text-lg font-bold">{editingName}의 시간</p>
                 <button
                   type="button"
-                  onClick={() => {
-                    setEditingName(null);
-                    setNotice(null);
-                  }}
+                  onClick={() => setNameDialog("open")}
                   className={buttonClass("quiet", "shrink-0")}
                 >
                   다른 이름으로
                 </button>
               </div>
-              {notice === "loaded" && (
+              {loadedNotice && (
                 <p role="status" className="-mt-2 text-sm">
                   <span className="hl-under-mint">전에 쓴 거 불러옴</span>
                 </p>
               )}
-              {today && <AvailabilityEditor value={draft} onChange={setDraft} today={today} />}
+              {today && <AvailabilityEditor value={draft} onChange={setDraft} today={today} color={me?.color} />}
               <div className="sticky bottom-0 -mx-5 border-t-[1.5px] border-ink bg-paper px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 {error && (
                   <div className="mb-2">
@@ -256,6 +267,7 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
           )}
         </section>
       )}
+      {askName && <NameDialog onSubmit={submitName} onClose={closeNameDialog} />}
     </div>
   );
 }

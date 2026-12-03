@@ -69,7 +69,9 @@
 
 /* 칠한 시간 칸. 세로로 이어 칠하면 한 줄의 형광펜 획이 되고, 아래 줄이 비쳐 보인다 */
 .hl-stroke {
-  background: rgb(255 225 77 / 0.85);
+  /* 색은 칠하는 사람마다 다르다. --paint가 없으면 노랑 */
+  background: var(--paint, var(--color-hl));
+  opacity: 0.85;
   mix-blend-mode: multiply;
 }
 .hl-cap-top {

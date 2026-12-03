@@ -11,11 +11,13 @@ type Props = {
   today: DateStr;
   selected: DateStr[];
   onToggle: (date: DateStr) => void;
+  /** 고른 날짜 동그라미 색. 없으면 노랑 */
+  color?: string;
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function DatePicker({ today, selected, onToggle }: Props) {
+export function DatePicker({ today, selected, onToggle, color }: Props) {
   const max = maxSelectableDate(today);
   const [ty, tm] = today.split("-").map(Number);
   const [my, mm] = max.split("-").map(Number);
@@ -84,6 +86,7 @@ export function DatePicker({ today, selected, onToggle }: Props) {
               aria-pressed={isSelected}
               disabled={disabled}
               onClick={() => onToggle(date)}
+              style={isSelected && color ? { backgroundColor: color } : undefined}
               className={`aspect-square rounded-full text-sm tabular-nums transition-colors ${
                 isSelected
                   ? "bg-hl font-bold text-ink"

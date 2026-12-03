@@ -9,6 +9,8 @@ type Props = {
   date: DateStr;
   slots: number[];
   onChange: (slots: number[]) => void;
+  /** 내 형광펜 색 */
+  color?: string;
 };
 
 const AFTER_MIDNIGHT = 28; // 00:00
@@ -19,7 +21,7 @@ function shortDate(date: DateStr) {
   return `${m}/${d}`;
 }
 
-export function SlotPainter({ date, slots, onChange }: Props) {
+export function SlotPainter({ date, slots, onChange, color }: Props) {
   const selected = new Set(slots);
   // 드래그 중 상태: 칠하기/지우기 모드와 진행 중인 집합
   const drag = useRef<{ paint: boolean; set: Set<number>; pointerId: number; last: number } | null>(null);
@@ -66,7 +68,7 @@ export function SlotPainter({ date, slots, onChange }: Props) {
   };
 
   return (
-    <div>
+    <div data-testid="slot-painter" style={color ? ({ "--paint": color } as React.CSSProperties) : undefined}>
       <p className="mb-2 text-sm">
         <span className="font-bold tabular-nums">{dateLabel(date)}</span>
         <span className="text-ink-soft"> · 손가락으로 문질러서 칠하면 됨. 스크롤은 왼쪽 시간 줄 잡고</span>

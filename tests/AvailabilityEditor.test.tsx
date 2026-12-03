@@ -43,3 +43,11 @@ describe("AvailabilityEditor", () => {
     expect(onChange).toHaveBeenCalledWith({});
   });
 });
+
+test("my color fills the picked date and the current date chip", async () => {
+  const { render: r, screen: s } = await import("@testing-library/react");
+  const { AvailabilityEditor } = await import("@/components/AvailabilityEditor");
+  r(<AvailabilityEditor value={{ "2026-12-19": [] }} onChange={() => {}} today="2026-12-03" color="#8ccbff" />);
+  expect(s.getByRole("button", { name: "12월 19일" }).style.backgroundColor).toBe("rgb(140, 203, 255)");
+  expect(s.getByRole("button", { name: "12/19 (토)" }).style.backgroundColor).toBe("rgb(140, 203, 255)");
+});

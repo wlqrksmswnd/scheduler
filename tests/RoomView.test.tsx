@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RoomView } from "@/components/RoomView";
+import { PAINT_COLORS, loadMe, saveMe } from "@/lib/me";
 import { deleteParticipant, listParticipants, saveParticipant, subscribeParticipants } from "@/lib/repo";
 import type { Participant, ParticipantChange, Room } from "@/lib/types";
 
@@ -31,7 +32,14 @@ beforeEach(() => {
   vi.mocked(deleteParticipant).mockReset().mockResolvedValue(undefined);
   vi.mocked(saveParticipant).mockReset();
   authState.value = { status: "signedOut" };
+  localStorage.clear();
 });
+
+async function enterName(user: ReturnType<typeof userEvent.setup>, name: string) {
+  const dialog = await screen.findByRole("dialog", { name: "이름이 뭐임?" });
+  await user.type(within(dialog).getByLabelText("내 이름"), name);
+  await user.click(within(dialog).getByRole("button", { name: "들어가기" }));
+}
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -50,9 +58,8 @@ describe("RoomView", () => {
     render(
       <RoomView room={room} initialParticipants={[p("a", "민수", { "2026-12-19": [1] })]} justCreated={false} />,
     );
-    await user.click(screen.getByRole("tab", { name: "내 시간 칠하기" }));
-    await user.type(screen.getByLabelText("내 이름"), " 민수 ");
-    await user.click(screen.getByRole("button", { name: "칠하러 가기" }));
+    await enterName(user, " 민수 ");
+    expect(screen.getByRole("tab", { name: "내 시간 칠하기" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText("전에 쓴 거 불러옴")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "12/19 10:30" })).toHaveAttribute("aria-pressed", "true");
   });
@@ -61,9 +68,7 @@ describe("RoomView", () => {
     vi.mocked(saveParticipant).mockResolvedValue(p("b", "지은", {}));
     const user = userEvent.setup();
     render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
-    await user.click(screen.getByRole("tab", { name: "내 시간 칠하기" }));
-    await user.type(screen.getByLabelText("내 이름"), "지은");
-    await user.click(screen.getByRole("button", { name: "칠하러 가기" }));
+    await enterName(user, "지은");
     await user.click(screen.getByRole("button", { name: "저장" }));
     expect(saveParticipant).toHaveBeenCalledWith("r1", "지은", {});
     expect(await screen.findByRole("tab", { name: "결과 2명" })).toHaveAttribute("aria-selected", "true");
@@ -119,8 +124,7 @@ describe("RoomView", () => {
     vi.mocked(saveParticipant).mockResolvedValue(p("b", "지은", {}));
     const user = userEvent.setup();
     render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
-    await user.type(screen.getByLabelText("내 이름"), "지은");
-    await user.click(screen.getByRole("button", { name: "칠하러 가기" }));
+    await enterName(user, "지은");
     expect(screen.getByText("지은의 시간")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "저장" }));
     expect(await screen.findByText("저장함")).toBeInTheDocument();
@@ -130,8 +134,7 @@ describe("RoomView", () => {
     vi.mocked(saveParticipant).mockRejectedValue(new Error("x"));
     const user = userEvent.setup();
     render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
-    await user.type(screen.getByLabelText("내 이름"), "지은");
-    await user.click(screen.getByRole("button", { name: "칠하러 가기" }));
+    await enterName(user, "지은");
     await user.click(screen.getByRole("button", { name: "저장" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("저장 못 함. 다시 해보셈");
   });
@@ -139,8 +142,9 @@ describe("RoomView", () => {
   test("empty name error", async () => {
     const user = userEvent.setup();
     render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
-    await user.click(screen.getByRole("button", { name: "칠하러 가기" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("이름 적어주셈 (20자까지)");
+    const dialog = await screen.findByRole("dialog", { name: "이름이 뭐임?" });
+    await user.click(within(dialog).getByRole("button", { name: "들어가기" }));
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("이름 적어주셈 (20자까지)");
   });
 
   test("delete failure alerts", async () => {
@@ -174,5 +178,69 @@ describe("RoomView", () => {
     render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
     await user.click(screen.getByRole("button", { name: "공유하기" }));
     expect(screen.getByText("링크나 코드를 단톡방이나 DM에 보내면 됨")).toBeInTheDocument();
+  });
+
+  describe("name modal and paint color", () => {
+    test("signed-out visitor is asked for a name first and gets a random color", async () => {
+      vi.spyOn(Math, "random").mockReturnValue(0.5);
+      const user = userEvent.setup();
+      render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
+      await enterName(user, "지은");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByText("지은의 시간")).toBeInTheDocument();
+      expect(loadMe("r1")).toEqual({ name: "지은", color: PAINT_COLORS[3] });
+    });
+
+    test("painting uses my color", async () => {
+      saveMe("r1", { name: "지은", color: PAINT_COLORS[4] });
+      const user = userEvent.setup();
+      render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
+      await user.click(await screen.findByRole("button", { name: "12월 19일" }));
+      const painter = screen.getByTestId("slot-painter");
+      expect(painter.style.getPropertyValue("--paint")).toBe(PAINT_COLORS[4]);
+    });
+
+    test("a remembered name skips the modal", async () => {
+      saveMe("r1", { name: "지은", color: PAINT_COLORS[1] });
+      render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
+      expect(await screen.findByText("지은의 시간")).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    test("signed-in users paint under their nickname without the modal", async () => {
+      authState.value = { status: "signedIn", user: { id: "u9", username: "jieun", nickname: "지은" } };
+      render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
+      expect(await screen.findByText("지은의 시간")).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(loadMe("r1")?.name).toBe("지은");
+    });
+
+    test("no modal while auth is loading", () => {
+      authState.value = { status: "loading" };
+      render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    test("just looking closes the modal and the input tab offers it again", async () => {
+      const user = userEvent.setup();
+      render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
+      const dialog = await screen.findByRole("dialog", { name: "이름이 뭐임?" });
+      await user.click(within(dialog).getByRole("button", { name: "구경만 하기" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await user.click(screen.getByRole("tab", { name: "내 시간 칠하기" }));
+      await user.click(screen.getByRole("button", { name: "이름 적고 칠하기" }));
+      expect(screen.getByRole("dialog", { name: "이름이 뭐임?" })).toBeInTheDocument();
+    });
+
+    test("another name reopens the modal and picks a new color", async () => {
+      saveMe("r1", { name: "지은", color: PAINT_COLORS[0] });
+      vi.spyOn(Math, "random").mockReturnValue(0.99);
+      const user = userEvent.setup();
+      render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
+      await user.click(await screen.findByRole("button", { name: "다른 이름으로" }));
+      await enterName(user, "철수");
+      expect(screen.getByText("철수의 시간")).toBeInTheDocument();
+      expect(loadMe("r1")).toEqual({ name: "철수", color: PAINT_COLORS[5] });
+    });
   });
 });
