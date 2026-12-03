@@ -22,28 +22,47 @@ async function fillBasics(user: ReturnType<typeof userEvent.setup>, { title = ""
 }
 
 describe("CreateRoomForm", () => {
+  test("prefills my name with the nickname, still editable", async () => {
+    const user = userEvent.setup();
+    render(<CreateRoomForm defaultName="민수" />);
+    const input = screen.getByLabelText("내 이름");
+    expect(input).toHaveValue("민수");
+    await user.clear(input);
+    await user.type(input, "민수2");
+    expect(input).toHaveValue("민수2");
+  });
+
+  test("requires a valid name", async () => {
+    const user = userEvent.setup();
+    render(<CreateRoomForm defaultName="" />);
+    await fillBasics(user, { title: "연말" });
+    await user.click(screen.getByRole("button", { name: "방 만들기" }));
+    expect(screen.getByText("이름 적어주셈 (20자까지)")).toBeInTheDocument();
+    expect(createRoom).not.toHaveBeenCalled();
+  });
+
   test("requires title", async () => {
     const user = userEvent.setup();
-    render(<CreateRoomForm />);
+    render(<CreateRoomForm defaultName="" />);
     await fillBasics(user, { name: "민수" });
     await user.click(screen.getByRole("button", { name: "방 만들기" }));
-    expect(screen.getByText("방 제목을 적어주세요")).toBeInTheDocument();
+    expect(screen.getByText("방 제목 적어주셈")).toBeInTheDocument();
     expect(createRoom).not.toHaveBeenCalled();
   });
 
   test("requires at least one painted slot", async () => {
     const user = userEvent.setup();
-    render(<CreateRoomForm />);
+    render(<CreateRoomForm defaultName="" />);
     await fillBasics(user, { title: "연말 송년회", name: "민수" });
     await user.click(screen.getByRole("button", { name: "방 만들기" }));
-    expect(screen.getByText("가능한 시간을 하나 이상 칠해주세요")).toBeInTheDocument();
+    expect(screen.getByText("되는 시간 하나 이상 칠해주셈")).toBeInTheDocument();
     expect(createRoom).not.toHaveBeenCalled();
   });
 
   test("creates room and navigates", async () => {
     vi.mocked(createRoom).mockResolvedValue({ room: { id: "abc" } } as never);
     const user = userEvent.setup();
-    render(<CreateRoomForm />);
+    render(<CreateRoomForm defaultName="" />);
     await fillBasics(user, { title: "연말 송년회", name: " 민수 " });
     await user.type(screen.getByLabelText("설명 (선택)"), "고기 먹자");
     await user.selectOptions(screen.getByLabelText("같이 놀 시간 (선택)"), "180");
@@ -60,7 +79,7 @@ describe("CreateRoomForm", () => {
   test("empty description becomes null", async () => {
     vi.mocked(createRoom).mockResolvedValue({ room: { id: "abc" } } as never);
     const user = userEvent.setup();
-    render(<CreateRoomForm />);
+    render(<CreateRoomForm defaultName="" />);
     await fillBasics(user, { title: "모임", name: "민수" });
     await user.type(screen.getByLabelText("설명 (선택)"), "   ");
     await user.click(screen.getByRole("button", { name: "12월 19일" }));
@@ -75,12 +94,12 @@ describe("CreateRoomForm", () => {
   test("shows error when creation fails", async () => {
     vi.mocked(createRoom).mockRejectedValue(new Error("boom"));
     const user = userEvent.setup();
-    render(<CreateRoomForm />);
+    render(<CreateRoomForm defaultName="" />);
     await fillBasics(user, { title: "모임", name: "민수" });
     await user.click(screen.getByRole("button", { name: "12월 19일" }));
     await user.click(screen.getByRole("button", { name: "12/19 21:00" }));
     await user.click(screen.getByRole("button", { name: "방 만들기" }));
-    expect(await screen.findByText("방을 만들지 못했어요. 다시 시도해 주세요")).toBeInTheDocument();
+    expect(await screen.findByText("방 못 만듦. 다시 해보셈")).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
 });
