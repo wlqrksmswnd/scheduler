@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { deleteParticipant, listParticipants, saveParticipant, subscribeParticipants } from "@/lib/repo";
-import { applyChange, normalizeName } from "@/lib/participants";
+import { applyChange, countedParticipants, normalizeName } from "@/lib/participants";
 import { colorOf, isPaintColor, pickPaintColor, saveMe, useStoredMe } from "@/lib/me";
 import { rankCandidates } from "@/lib/ranking";
 import { durationLabel, normalizeSlots } from "@/lib/slots";
@@ -72,9 +72,12 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
     };
   }, [room.id]);
 
+  // 방장 말고는 칠해야 인원으로 센다. 순위와 격자도 센 사람만으로 계산한다.
+  const counted = useMemo(() => countedParticipants(participants), [participants]);
+  const countedIds = useMemo(() => new Set(counted.map((p) => p.id)), [counted]);
   const candidates = useMemo(
-    () => (today ? rankCandidates(participants, room.durationMinutes, today) : []),
-    [participants, room.durationMinutes, today],
+    () => (today ? rankCandidates(counted, room.durationMinutes, today) : []),
+    [counted, room.durationMinutes, today],
   );
 
   const existing = editingName ? participants.find((p) => p.name === editingName) : undefined;
@@ -195,7 +198,7 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
             className={tabClass("results")}
             onClick={() => setTab("results")}
           >
-            <span className={`tabular-nums ${tab === "results" ? "hl-under" : ""}`}>결과 {participants.length}명</span>
+            <span className={`tabular-nums ${tab === "results" ? "hl-under" : ""}`}>결과 {counted.length}명</span>
           </button>
           <button
             role="tab"
@@ -216,8 +219,8 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
 
         {tab === "results" ? (
           <section role="tabpanel" className="flex flex-col gap-8">
-            <ResultsList candidates={candidates} total={participants.length} />
-            {today && <ResultsGrid participants={participants} today={today} />}
+            <ResultsList candidates={candidates} total={counted.length} />
+            {today && <ResultsGrid participants={counted} today={today} />}
             {participants.length > 0 && (
               <div>
                 <h2 className="mb-2 text-sm font-bold">참여한 사람</h2>
@@ -234,6 +237,7 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
                         className="mr-1 h-3.5 w-3.5 shrink-0 rounded-full border border-ink"
                       />
                       {p.name}
+                      {!countedIds.has(p.id) && <span className="ml-1 text-xs text-ink-soft">아직 안 칠함</span>}
                       <button
                         type="button"
                         aria-label={`${p.name} 삭제`}

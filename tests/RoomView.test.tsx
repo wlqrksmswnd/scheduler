@@ -72,7 +72,7 @@ describe("RoomView", () => {
   });
 
   test("saves entry and shows results", async () => {
-    vi.mocked(saveParticipant).mockResolvedValue(p("b", "지은", {}));
+    vi.mocked(saveParticipant).mockResolvedValue(p("b", "지은", { "2026-12-19": [1] }));
     const user = userEvent.setup();
     render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
     await enterName(user, "지은");
@@ -84,7 +84,10 @@ describe("RoomView", () => {
   test("deletes participant after confirm", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const user = userEvent.setup();
-    render(<RoomView room={room} initialParticipants={[p("a", "민수"), p("b", "지은")]} justCreated={false} />);
+    render(
+      <RoomView room={room} initialParticipants={[p("a", "민수"), p("b", "지은", { "2026-12-19": [1] })]} justCreated={false} />,
+    );
+    expect(screen.getByRole("tab", { name: "결과 2명" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "민수 삭제" }));
     expect(window.confirm).toHaveBeenCalledWith("민수 입력 지울 거임?");
     expect(deleteParticipant).toHaveBeenCalledWith("a");
@@ -101,7 +104,7 @@ describe("RoomView", () => {
 
   test("applies realtime change", () => {
     render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
-    act(() => emit({ type: "upsert", participant: p("b", "지은") }));
+    act(() => emit({ type: "upsert", participant: p("b", "지은", { "2026-12-19": [1] }) }));
     expect(screen.getByRole("tab", { name: "결과 2명" })).toBeInTheDocument();
   });
 
@@ -111,7 +114,8 @@ describe("RoomView", () => {
   });
 
   test("refetches participants when the realtime subscription is ready", async () => {
-    vi.mocked(listParticipants).mockResolvedValue([p("a", "민수"), p("b", "지은"), p("c", "철수")]);
+    const painted = { "2026-12-19": [1] };
+    vi.mocked(listParticipants).mockResolvedValue([p("a", "민수"), p("b", "지은", painted), p("c", "철수", painted)]);
     render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
     await act(async () => ready());
     expect(listParticipants).toHaveBeenCalledWith("r1");
@@ -119,7 +123,7 @@ describe("RoomView", () => {
   });
 
   test("refetches participants when the page becomes visible again", async () => {
-    vi.mocked(listParticipants).mockResolvedValue([p("a", "민수"), p("b", "지은")]);
+    vi.mocked(listParticipants).mockResolvedValue([p("a", "민수"), p("b", "지은", { "2026-12-19": [1] })]);
     render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
     await act(async () => {
       document.dispatchEvent(new Event("visibilitychange"));
@@ -185,6 +189,20 @@ describe("RoomView", () => {
     render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
     await user.click(screen.getByRole("button", { name: "공유하기" }));
     expect(screen.getByText("링크나 코드를 단톡방이나 DM에 보내면 됨")).toBeInTheDocument();
+  });
+
+  test("friends who haven't painted yet don't count, the host does", () => {
+    render(
+      <RoomView
+        room={room}
+        initialParticipants={[p("a", "민수"), p("b", "지은", { "2026-12-19": [1] }), p("c", "철수", { "2026-12-19": [] })]}
+        justCreated={false}
+      />,
+    );
+    expect(screen.getByRole("tab", { name: "결과 2명" })).toBeInTheDocument();
+    // 아직 안 칠한 사람도 이름표는 남아 지울 수 있다.
+    expect(screen.getByText("철수")).toBeInTheDocument();
+    expect(screen.getByText("아직 안 칠함")).toBeInTheDocument();
   });
 
   describe("name modal and paint color", () => {

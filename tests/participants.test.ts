@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { applyChange, isValidName, normalizeName } from "@/lib/participants";
+import { applyChange, countedParticipants, hasRecorded, isValidName, normalizeName } from "@/lib/participants";
 import type { Participant } from "@/lib/types";
 
 const p = (id: string, roomId = "r1", name = id): Participant => ({ id, roomId, name, slots: {}, updatedAt: "", color: null });
@@ -32,5 +32,26 @@ describe("applyChange", () => {
   });
   test("ignores deletes of unknown ids", () => {
     expect(applyChange([p("a")], { type: "delete", id: "zzz" }, "r1")).toEqual([p("a")]);
+  });
+});
+
+describe("who counts toward 결과 n명", () => {
+  const withSlots = (id: string, slots: Participant["slots"]) => ({ ...p(id), slots });
+
+  test("hasRecorded needs at least one painted slot", () => {
+    expect(hasRecorded(p("a"))).toBe(false);
+    expect(hasRecorded(withSlots("a", { "2026-12-19": [] }))).toBe(false);
+    expect(hasRecorded(withSlots("a", { "2026-12-19": [3] }))).toBe(true);
+  });
+
+  test("the host (first one in) always counts, others once they paint", () => {
+    const host = p("host");
+    const painted = withSlots("b", { "2026-12-19": [3] });
+    const empty = withSlots("c", { "2026-12-19": [] });
+    expect(countedParticipants([host, painted, empty]).map((x) => x.id)).toEqual(["host", "b"]);
+  });
+
+  test("empty room", () => {
+    expect(countedParticipants([])).toEqual([]);
   });
 });
