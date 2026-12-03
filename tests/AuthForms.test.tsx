@@ -9,10 +9,10 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/auth", async () => {
   const actual = await vi.importActual<typeof import("@/lib/auth")>("@/lib/auth");
-  return { AuthFailure: actual.AuthFailure, signUp: vi.fn(), signIn: vi.fn() };
+  return { AuthFailure: actual.AuthFailure, signUp: vi.fn(), signIn: vi.fn(), signOut: vi.fn() };
 });
 
-import { AuthFailure, signIn, signUp } from "@/lib/auth";
+import { AuthFailure, signIn, signOut, signUp } from "@/lib/auth";
 import { LoginForm } from "@/components/LoginForm";
 import { SignupForm } from "@/components/SignupForm";
 
@@ -24,6 +24,8 @@ beforeEach(() => {
   nav.search = "";
   vi.mocked(signUp).mockReset();
   vi.mocked(signIn).mockReset();
+  vi.mocked(signOut).mockReset().mockResolvedValue(undefined);
+  sessionStorage.clear();
 });
 
 async function fillSignup(username: string, nickname: string, password: string) {
@@ -56,21 +58,21 @@ describe("SignupForm", () => {
     expect(signUp).not.toHaveBeenCalled();
   });
 
-  test("valid signup passes raw values and follows next", async () => {
+  test("valid signup signs out and sends to login keeping next", async () => {
     nav.search = "next=/new";
     vi.mocked(signUp).mockResolvedValue(account);
     render(<SignupForm />);
     await fillSignup("MinSu", "민수", "123456");
     expect(signUp).toHaveBeenCalledWith("MinSu", "민수", "123456");
-    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/new"));
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/login?next=%2Fnew&joined=1"));
+    expect(signOut).toHaveBeenCalled();
   });
 
-  test("unsafe next goes home", async () => {
-    nav.search = "next=//evil.com";
+  test("without next it still goes to login", async () => {
     vi.mocked(signUp).mockResolvedValue(account);
     render(<SignupForm />);
     await fillSignup("minsu", "민수", "123456");
-    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/login?joined=1"));
   });
 
   test("taken username", async () => {
@@ -135,6 +137,14 @@ describe("LoginForm", () => {
     nav.search = "next=/new";
     render(<LoginForm />);
     expect(screen.getByRole("link", { name: "계정 없으면 가입" })).toHaveAttribute("href", "/signup?next=%2Fnew");
+  });
+
+  test("after signup it says so and fills the username", async () => {
+    nav.search = "joined=1";
+    sessionStorage.setItem("scheduler:joined-username", "minsu");
+    render(<LoginForm />);
+    expect(await screen.findByText("가입함. 이제 로그인하셈")).toBeInTheDocument();
+    expect(screen.getByLabelText("아이디")).toHaveValue("minsu");
   });
 
   test("username field is not autocapitalized", () => {

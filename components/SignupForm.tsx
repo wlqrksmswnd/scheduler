@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { isValidPassword, isValidUsername, normalizeUsername, safeNextPath } from "@/lib/account";
-import { AuthFailure, signUp } from "@/lib/auth";
+import { JOINED_USERNAME_KEY, isValidPassword, isValidUsername, normalizeUsername } from "@/lib/account";
+import { AuthFailure, signOut, signUp } from "@/lib/auth";
 import { isValidName } from "@/lib/participants";
 import { AuthShell, withNext } from "./AuthShell";
 import { PasswordField } from "./PasswordField";
@@ -28,7 +28,13 @@ export function SignupForm() {
     setBusy(true);
     try {
       await signUp(username, nickname, password);
-      router.replace(safeNextPath(next));
+      // 가입하면 바로 로그인된 상태가 되지만, 로그인 화면에서 직접 들어오게 한다.
+      await signOut().catch(() => {});
+      try {
+        sessionStorage.setItem(JOINED_USERNAME_KEY, normalizeUsername(username));
+      } catch {}
+      const login = withNext("/login", next);
+      router.replace(`${login}${login.includes("?") ? "&" : "?"}joined=1`);
     } catch (err) {
       setError(
         err instanceof AuthFailure && err.code === "taken" ? "이미 있는 아이디임" : "잠깐 문제가 생김. 다시 해보셈",

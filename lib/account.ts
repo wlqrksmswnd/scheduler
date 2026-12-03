@@ -1,6 +1,9 @@
 import { todayKST } from "./slots";
 
 /** 아이디를 Supabase Auth 이메일로 바꿀 때 쓰는 고정 도메인. 화면에는 보이지 않는다. */
+/** 가입 직후 로그인 화면에 아이디를 미리 채워 두는 sessionStorage 키 */
+export const JOINED_USERNAME_KEY = "scheduler:joined-username";
+
 export const AUTH_EMAIL_DOMAIN = "users.scheduler.app";
 
 const USERNAME_RE = /^[a-z0-9_]{4,20}$/;

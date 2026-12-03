@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { safeNextPath } from "@/lib/account";
+import { JOINED_USERNAME_KEY, safeNextPath } from "@/lib/account";
 import { AuthFailure, signIn } from "@/lib/auth";
 import { AuthShell, withNext } from "./AuthShell";
 import { PasswordField } from "./PasswordField";
@@ -10,11 +10,21 @@ import { TextField } from "./ui/TextField";
 
 export function LoginForm() {
   const router = useRouter();
-  const next = useSearchParams().get("next");
+  const params = useSearchParams();
+  const next = params.get("next");
+  const joined = params.get("joined") === "1";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!joined) return;
+    try {
+      const saved = sessionStorage.getItem(JOINED_USERNAME_KEY);
+      if (saved) setUsername((u) => u || saved);
+    } catch {}
+  }, [joined]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,6 +55,11 @@ export function LoginForm() {
       busy={busy}
       crossLink={{ href: withNext("/signup", next), label: "계정 없으면 가입" }}
     >
+      {joined && (
+        <p role="status" className="-mt-1 text-sm">
+          <span className="hl-under-mint">가입함. 이제 로그인하셈</span>
+        </p>
+      )}
       <TextField
         label="아이디"
         value={username}
