@@ -51,6 +51,10 @@ export function ResultsGrid({ participants, today }: Props) {
               </div>
               {col.counts.map((count, i) => {
                 const everyone = count === total;
+                // 전원 되는 칸이 이어지면 한 덩어리로 테두리를 두른다.
+                const edge = "1.5px solid #3a3530";
+                const startsRun = everyone && col.counts[i - 1] !== total;
+                const endsRun = everyone && col.counts[i + 1] !== total;
                 return (
                   <div
                     key={i}
@@ -60,8 +64,12 @@ export function ResultsGrid({ participants, today }: Props) {
                       count > 0
                         ? {
                             backgroundColor: `rgb(255 225 77 / ${0.15 + (0.75 * count) / total})`,
-                            outline: everyone ? "1.5px solid #3a3530" : undefined,
-                            outlineOffset: everyone ? "-1.5px" : undefined,
+                            ...(everyone && {
+                              borderLeft: edge,
+                              borderRight: edge,
+                              borderTop: startsRun ? edge : "none",
+                              borderBottom: endsRun ? edge : "none",
+                            }),
                           }
                         : undefined
                     }
