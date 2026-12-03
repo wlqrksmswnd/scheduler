@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { deleteParticipant, listParticipants, saveParticipant, subscribeParticipants } from "@/lib/repo";
 import { applyChange, normalizeName } from "@/lib/participants";
-import { pickPaintColor, saveMe, useStoredMe } from "@/lib/me";
+import { colorOf, isPaintColor, pickPaintColor, saveMe, useStoredMe } from "@/lib/me";
 import { rankCandidates } from "@/lib/ranking";
 import { durationLabel, normalizeSlots } from "@/lib/slots";
 import { useAuth } from "@/lib/useAuth";
@@ -85,12 +85,23 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
   };
   const loadedNotice = Boolean(existing) && !touched;
 
+  // 이 이름으로 이미 칠한 사람이 있으면 그 사람 색을, 아니면 방에 아직 없는 색을 집는다.
+  const colorFor = useCallback(
+    (name: string) => {
+      const same = participants.find((p) => p.name === name);
+      if (same && isPaintColor(same.color)) return same.color;
+      return pickPaintColor(Math.random, participants.map(colorOf));
+    },
+    [participants],
+  );
+
   // 로그인했는데 이 방에서 쓴 이름이 없으면 닉네임과 새 형광펜으로 기억해 둔다.
   useEffect(() => {
     if (hydrated && !me && auth.status === "signedIn") {
-      saveMe(room.id, { name: normalizeName(auth.user.nickname), color: pickPaintColor() });
+      const name = normalizeName(auth.user.nickname);
+      saveMe(room.id, { name, color: colorFor(name) });
     }
-  }, [hydrated, me, auth, room.id]);
+  }, [hydrated, me, auth, room.id, colorFor]);
 
   // 로그인 안 했고 기억한 이름도 없으면 들어오자마자 이름부터 묻는다.
   const askName =
@@ -98,8 +109,8 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
 
   const submitName = (raw: string) => {
     const name = normalizeName(raw);
-    // 같은 이름이면 색도 그대로, 다른 사람이면 새 형광펜을 집는다.
-    saveMe(room.id, { name, color: me && me.name === name ? me.color : pickPaintColor() });
+    // 지금 이름 그대로면 색도 그대로, 아니면 그 사람 색이나 새 형광펜을 집는다.
+    saveMe(room.id, { name, color: me && me.name === name ? me.color : colorFor(name) });
     setEdit(null);
     setError(null);
     setSaved(false);
@@ -114,7 +125,7 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
     setSaving(true);
     setError(null);
     try {
-      const saved = await saveParticipant(room.id, editingName, normalizeSlots(draft, today));
+      const saved = await saveParticipant(room.id, editingName, normalizeSlots(draft, today), me?.color);
       setParticipants((list) => applyChange(list, { type: "upsert", participant: saved }, room.id));
       setEdit(null);
       setSaved(true);
@@ -209,8 +220,14 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
                 {participants.map((p) => (
                   <li
                     key={p.id}
-                    className="flex items-center gap-0.5 rounded-full border border-ink bg-memo py-0.5 pr-0.5 pl-3 text-sm"
+                    className="flex items-center gap-0.5 rounded-full border border-ink bg-memo py-0.5 pr-0.5 pl-2 text-sm"
                   >
+                    <span
+                      aria-hidden
+                      data-testid={`color-${p.name}`}
+                      style={{ backgroundColor: colorOf(p) }}
+                      className="mr-1 h-3.5 w-3.5 shrink-0 rounded-full border border-ink"
+                    />
                     {p.name}
                     <button
                       type="button"

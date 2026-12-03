@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { applyChange, isValidName, normalizeName } from "@/lib/participants";
 import type { Participant } from "@/lib/types";
 
-const p = (id: string, roomId = "r1", name = id): Participant => ({ id, roomId, name, slots: {}, updatedAt: "" });
+const p = (id: string, roomId = "r1", name = id): Participant => ({ id, roomId, name, slots: {}, updatedAt: "", color: null });
 
 describe("names", () => {
   test("normalizeName trims and collapses spaces", () => {

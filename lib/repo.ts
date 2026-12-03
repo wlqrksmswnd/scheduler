@@ -1,4 +1,5 @@
 import { AuthFailure } from "./auth";
+import { isPaintColor } from "./paintColors";
 import { normalizeName } from "./participants";
 import { generateRoomCode, isRoomCode, normalizeRoomCode } from "./roomCode";
 import { normalizeSlots, todayKST } from "./slots";
@@ -20,6 +21,7 @@ type ParticipantRow = {
   name: string;
   slots: unknown;
   updated_at: string;
+  color?: string | null;
 };
 
 const toRoom = (r: RoomRow): Room => ({
@@ -51,12 +53,13 @@ const toParticipant = (r: ParticipantRow): Participant => ({
   name: r.name,
   slots: (r.slots && typeof r.slots === "object" ? r.slots : {}) as Slots,
   updatedAt: r.updated_at,
+  color: isPaintColor(r.color) ? r.color : null,
 });
 
 /** 로그인한 방장만 만든다. 코드가 이미 있는 방과 겹치면 새 코드로 다시 시도한다. */
 export async function createRoom(
   input: RoomInfo,
-  host: { name: string; slots: Slots },
+  host: { name: string; slots: Slots; color?: string },
 ): Promise<{ room: Room; host: Participant }> {
   const ownerId = await currentUserId();
   if (!ownerId) throw new AuthFailure("unknown");
@@ -70,7 +73,7 @@ export async function createRoom(
     if (!error) room = toRoom(data as RoomRow);
     else if (error.code !== "23505" || attempt >= CREATE_ATTEMPTS) throw error;
   }
-  const hostParticipant = await saveParticipant(room.id, host.name, host.slots);
+  const hostParticipant = await saveParticipant(room.id, host.name, host.slots, host.color);
   return { room, host: hostParticipant };
 }
 
@@ -119,22 +122,29 @@ export async function listParticipants(roomId: string): Promise<Participant[]> {
   return (data as ParticipantRow[]).map(toParticipant);
 }
 
-export async function saveParticipant(roomId: string, name: string, slots: Slots): Promise<Participant> {
-  const { data, error } = await getSupabase()
-    .from("participants")
-    .upsert(
-      {
-        room_id: roomId,
-        name: normalizeName(name),
-        slots: normalizeSlots(slots, todayKST(new Date())),
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "room_id,name" },
-    )
-    .select()
-    .single();
+export async function saveParticipant(
+  roomId: string,
+  name: string,
+  slots: Slots,
+  color?: string,
+): Promise<Participant> {
+  const row = {
+    room_id: roomId,
+    name: normalizeName(name),
+    slots: normalizeSlots(slots, todayKST(new Date())),
+    updated_at: new Date().toISOString(),
+  };
+  const upsert = (values: Record<string, unknown>) =>
+    getSupabase().from("participants").upsert(values, { onConflict: "room_id,name" }).select().single();
+  let { data, error } = await upsert(color ? { ...row, color } : row);
+  // 0003 마이그레이션 전이라 color 열이 없으면 색 없이라도 저장한다.
+  if (error && color && isMissingColorColumn(error)) ({ data, error } = await upsert(row));
   if (error) throw error;
   return toParticipant(data as ParticipantRow);
+}
+
+function isMissingColorColumn(error: { code?: string; message?: string }): boolean {
+  return error.code === "PGRST204" || (error.code === "42703" && /color/.test(error.message ?? ""));
 }
 
 export async function deleteParticipant(id: string): Promise<void> {

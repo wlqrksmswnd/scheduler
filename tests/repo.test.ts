@@ -45,7 +45,7 @@ vi.mock("@/lib/supabase", () => ({
   }),
 }));
 
-import { createRoom, getRoom, listMyRooms, updateRoom } from "@/lib/repo";
+import { createRoom, getRoom, listMyRooms, saveParticipant, updateRoom } from "@/lib/repo";
 import { AuthFailure } from "@/lib/auth";
 
 const roomRow = (id = "K7M2QX") => ({
@@ -160,5 +160,44 @@ describe("listMyRooms", () => {
     state.session = null;
     expect(await listMyRooms()).toEqual([]);
     expect(from).not.toHaveBeenCalled();
+  });
+});
+
+describe("participant color", () => {
+  const upserted = () => state.queries[0].calls.find((c) => c.method === "upsert")!.args[0] as Record<string, unknown>;
+
+  test("saves my color and reads it back", async () => {
+    state.respond = () => ({ data: { ...participantRow, color: "#8ccbff" }, error: null });
+    const saved = await saveParticipant("K7M2QX", "민수", {}, "#8ccbff");
+    expect(upserted().color).toBe("#8ccbff");
+    expect(saved.color).toBe("#8ccbff");
+  });
+
+  test("rows without a color read as null", async () => {
+    state.respond = () => ({ data: participantRow, error: null });
+    expect((await saveParticipant("K7M2QX", "민수", {})).color).toBeNull();
+  });
+
+  test("before migration 0003 it saves without the color", async () => {
+    let n = 0;
+    state.respond = () =>
+      n++ === 0
+        ? { data: null, error: { code: "PGRST204", message: "Could not find the 'color' column of 'participants' in the schema cache" } }
+        : { data: participantRow, error: null };
+    const saved = await saveParticipant("K7M2QX", "민수", {}, "#8ccbff");
+    expect(saved.name).toBe("민수");
+    const second = state.queries[1].calls.find((c) => c.method === "upsert")!.args[0] as Record<string, unknown>;
+    expect(second).not.toHaveProperty("color");
+  });
+
+  test("createRoom saves the host with their color", async () => {
+    state.respond = (q) => ({ data: q.table === "rooms" ? roomRow() : { ...participantRow, color: "#ffb35c" }, error: null });
+    const { host } = await createRoom(
+      { title: "연말", description: null, durationMinutes: null },
+      { name: "민수", slots: {}, color: "#ffb35c" },
+    );
+    const p = state.queries.find((q) => q.table === "participants")!;
+    expect((p.calls.find((c) => c.method === "upsert")!.args[0] as Record<string, unknown>).color).toBe("#ffb35c");
+    expect(host.color).toBe("#ffb35c");
   });
 });

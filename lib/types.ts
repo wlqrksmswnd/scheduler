@@ -30,6 +30,8 @@ export type Participant = {
   name: string;
   slots: Slots;
   updatedAt: string;
+  /** 형광펜 색. 색을 저장하기 전에 칠한 사람은 null */
+  color: string | null;
 };
 
 /** end는 미포함 슬롯 인덱스 */

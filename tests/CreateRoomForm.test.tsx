@@ -71,9 +71,14 @@ describe("CreateRoomForm", () => {
     await user.click(screen.getByRole("button", { name: "방 만들기" }));
     expect(createRoom).toHaveBeenCalledWith(
       { title: "연말 송년회", description: "고기 먹자", durationMinutes: 180 },
-      { name: "민수", slots: { "2026-12-19": [22] } },
+      { name: "민수", slots: { "2026-12-19": [22] }, color: expect.stringMatching(/^#[0-9a-f]{6}$/) },
     );
     expect(push).toHaveBeenCalledWith("/r/abc?created=1");
+    // 방장은 방에 들어가면 같은 이름과 색으로 이어서 칠한다.
+    expect(JSON.parse(localStorage.getItem("scheduler:me:abc")!)).toEqual({
+      name: "민수",
+      color: vi.mocked(createRoom).mock.calls[0][1].color,
+    });
   });
 
   test("empty description becomes null", async () => {
@@ -87,7 +92,7 @@ describe("CreateRoomForm", () => {
     await user.click(screen.getByRole("button", { name: "방 만들기" }));
     expect(createRoom).toHaveBeenCalledWith(
       { title: "모임", description: null, durationMinutes: null },
-      { name: "민수", slots: { "2026-12-19": [22] } },
+      { name: "민수", slots: { "2026-12-19": [22] }, color: expect.stringMatching(/^#[0-9a-f]{6}$/) },
     );
   });
 

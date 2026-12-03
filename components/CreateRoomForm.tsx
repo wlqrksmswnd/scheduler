@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { pickPaintColor, saveMe } from "@/lib/me";
 import { createRoom } from "@/lib/repo";
 import { isValidName, normalizeName } from "@/lib/participants";
 import { normalizeSlots } from "@/lib/slots";
@@ -20,6 +21,7 @@ export function CreateRoomForm({ defaultName }: { defaultName: string }) {
   const [slots, setSlots] = useState<Slots>({});
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [color] = useState(() => pickPaintColor());
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,7 +34,10 @@ export function CreateRoomForm({ defaultName }: { defaultName: string }) {
     setError(null);
     setSubmitting(true);
     try {
-      const { room } = await createRoom(checked.info, { name: normalizeName(name), slots: cleanSlots });
+      const host = { name: normalizeName(name), slots: cleanSlots, color };
+      const { room } = await createRoom(checked.info, host);
+      // 방장도 방에 들어가면 같은 이름과 색으로 이어서 칠한다.
+      saveMe(room.id, { name: host.name, color });
       router.push(`/r/${room.id}?created=1`);
     } catch {
       setError("방 못 만듦. 다시 해보셈");
@@ -54,7 +59,7 @@ export function CreateRoomForm({ defaultName }: { defaultName: string }) {
           onChange={(e) => setName(e.target.value)}
         />
         {today ? (
-          <AvailabilityEditor value={slots} onChange={setSlots} today={today} />
+          <AvailabilityEditor value={slots} onChange={setSlots} today={today} color={color} />
         ) : (
           <div className="h-80 rounded-lg bg-rule/70" />
         )}

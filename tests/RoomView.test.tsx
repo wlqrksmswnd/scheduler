@@ -16,7 +16,14 @@ vi.mock("@/lib/repo", () => ({
 }));
 
 const room: Room = { id: "r1", title: "연말 송년회", description: "고기 먹자", durationMinutes: 180, createdAt: "", ownerId: "owner1" };
-const p = (id: string, name: string, slots = {}): Participant => ({ id, roomId: "r1", name, slots, updatedAt: "" });
+const p = (id: string, name: string, slots = {}, color: Participant["color"] = null): Participant => ({
+  id,
+  roomId: "r1",
+  name,
+  slots,
+  updatedAt: "",
+  color,
+});
 
 let emit: (c: ParticipantChange) => void = () => {};
 let ready: () => void = () => {};
@@ -70,7 +77,7 @@ describe("RoomView", () => {
     render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
     await enterName(user, "지은");
     await user.click(screen.getByRole("button", { name: "저장" }));
-    expect(saveParticipant).toHaveBeenCalledWith("r1", "지은", {});
+    expect(saveParticipant).toHaveBeenCalledWith("r1", "지은", {}, expect.stringMatching(/^#/));
     expect(await screen.findByRole("tab", { name: "결과 2명" })).toHaveAttribute("aria-selected", "true");
   });
 
@@ -181,6 +188,43 @@ describe("RoomView", () => {
   });
 
   describe("name modal and paint color", () => {
+    test("each participant chip shows their color", () => {
+      render(
+        <RoomView
+          room={room}
+          initialParticipants={[p("a", "민수", {}, PAINT_COLORS[1]), p("b", "지은", {}, PAINT_COLORS[4])]}
+          justCreated={false}
+        />,
+      );
+      expect(screen.getByTestId("color-민수").style.backgroundColor).toBe("rgb(255, 179, 92)");
+      expect(screen.getByTestId("color-지은").style.backgroundColor).toBe("rgb(140, 203, 255)");
+    });
+
+    test("saving sends my color", async () => {
+      saveMe("r1", { name: "지은", color: PAINT_COLORS[5] });
+      vi.mocked(saveParticipant).mockResolvedValue(p("b", "지은", {}, PAINT_COLORS[5]));
+      const user = userEvent.setup();
+      render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
+      await user.click(await screen.findByRole("button", { name: "저장" }));
+      expect(saveParticipant).toHaveBeenCalledWith("r1", "지은", {}, PAINT_COLORS[5]);
+    });
+
+    test("an existing name takes that person's saved color", async () => {
+      const user = userEvent.setup();
+      render(<RoomView room={room} initialParticipants={[p("a", "민수", {}, PAINT_COLORS[2])]} justCreated={false} />);
+      await enterName(user, "민수");
+      expect(loadMe("r1")).toEqual({ name: "민수", color: PAINT_COLORS[2] });
+    });
+
+    test("a new person gets a color nobody in the room has", async () => {
+      vi.spyOn(Math, "random").mockReturnValue(0);
+      const user = userEvent.setup();
+      const others = PAINT_COLORS.slice(0, 5).map((c, i) => p(`p${i}`, `사람${i}`, {}, c));
+      render(<RoomView room={room} initialParticipants={others} justCreated={false} />);
+      await enterName(user, "지은");
+      expect(loadMe("r1")?.color).toBe(PAINT_COLORS[5]);
+    });
+
     test("signed-out visitor is asked for a name first and gets a random color", async () => {
       vi.spyOn(Math, "random").mockReturnValue(0.5);
       const user = userEvent.setup();

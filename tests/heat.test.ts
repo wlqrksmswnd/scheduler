@@ -9,6 +9,7 @@ const p = (name: string, slots: Participant["slots"]): Participant => ({
   name,
   slots,
   updatedAt: "",
+  color: null,
 });
 const today = "2026-12-03";
 

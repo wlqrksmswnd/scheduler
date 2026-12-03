@@ -64,8 +64,8 @@ describe("ResultsGrid", () => {
   test("one column header per painted date", async () => {
     const { ResultsGrid } = await import("@/components/ResultsGrid");
     const people: Participant[] = [
-      { id: "a", roomId: "r1", name: "a", slots: { "2026-12-19": [0, 1], "2026-12-20": [4] }, updatedAt: "" },
-      { id: "b", roomId: "r1", name: "b", slots: { "2026-12-19": [1] }, updatedAt: "" },
+      { id: "a", roomId: "r1", name: "a", slots: { "2026-12-19": [0, 1], "2026-12-20": [4] }, updatedAt: "", color: null },
+      { id: "b", roomId: "r1", name: "b", slots: { "2026-12-19": [1] }, updatedAt: "", color: null },
     ];
     render(<ResultsGrid participants={people} today="2026-12-03" />);
     expect(screen.getByRole("heading", { name: "날짜별로 겹친 정도" })).toBeInTheDocument();
