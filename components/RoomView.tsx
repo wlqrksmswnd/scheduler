@@ -152,139 +152,142 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
     `py-2 text-base font-bold ${tab === t ? "text-ink" : "text-ink-soft"}`;
 
   return (
-    <div className="flex flex-col gap-6">
-      <header>
-        <BrandTape />
-        <h1 className="mt-4 font-display text-[30px] leading-tight break-words">{room.title}</h1>
-        {room.description && <p className="mt-1.5 text-[15px] leading-relaxed break-words">{room.description}</p>}
-        {room.durationMinutes && (
-          <p className="mt-3 inline-block rounded-full border border-ink px-3 py-0.5 text-xs font-bold tabular-nums">
-            같이 놀 시간 {durationLabel(room.durationMinutes)}
+    <>
+      {/* 이름 묻는 동안 뒤 화면은 눌리지도, 읽히지도 않게 한다 */}
+      <div className="flex flex-col gap-6" inert={askName}>
+        <header>
+          <BrandTape />
+          <h1 className="mt-4 font-display text-[30px] leading-tight break-words">{room.title}</h1>
+          {room.description && <p className="mt-1.5 text-[15px] leading-relaxed break-words">{room.description}</p>}
+          {room.durationMinutes && (
+            <p className="mt-3 inline-block rounded-full border border-ink px-3 py-0.5 text-xs font-bold tabular-nums">
+              같이 놀 시간 {durationLabel(room.durationMinutes)}
+            </p>
+          )}
+        </header>
+
+        {(!shareOpen || isOwner) && (
+          <div className="flex flex-wrap gap-2">
+            {!shareOpen && (
+              <button type="button" onClick={() => setShareOpen(true)} className={pill}>
+                <IconShare size={16} />
+                공유하기
+              </button>
+            )}
+            {isOwner && (
+              <Link href={`/r/${room.id}/settings`} className={pill}>
+                <IconSettings size={16} />
+                방 설정
+              </Link>
+            )}
+          </div>
+        )}
+        {shareOpen && shareUrl && <SharePanel url={shareUrl} code={room.id} title={room.title} />}
+
+        <div role="tablist" className="flex gap-6 border-b-[1.5px] border-rule">
+          <button
+            role="tab"
+            type="button"
+            aria-selected={tab === "results"}
+            className={tabClass("results")}
+            onClick={() => setTab("results")}
+          >
+            <span className={`tabular-nums ${tab === "results" ? "hl-under" : ""}`}>결과 {participants.length}명</span>
+          </button>
+          <button
+            role="tab"
+            type="button"
+            aria-selected={tab === "input"}
+            className={tabClass("input")}
+            onClick={() => setTab("input")}
+          >
+            <span className={tab === "input" ? "hl-under" : ""}>내 시간 칠하기</span>
+          </button>
+        </div>
+
+        {saved && tab === "results" && (
+          <p role="status" className="-mt-2 text-sm">
+            <span className="hl-under-mint">저장함</span>
           </p>
         )}
-      </header>
 
-      {(!shareOpen || isOwner) && (
-        <div className="flex flex-wrap gap-2">
-          {!shareOpen && (
-            <button type="button" onClick={() => setShareOpen(true)} className={pill}>
-              <IconShare size={16} />
-              공유하기
-            </button>
-          )}
-          {isOwner && (
-            <Link href={`/r/${room.id}/settings`} className={pill}>
-              <IconSettings size={16} />
-              방 설정
-            </Link>
-          )}
-        </div>
-      )}
-      {shareOpen && shareUrl && <SharePanel url={shareUrl} code={room.id} title={room.title} />}
-
-      <div role="tablist" className="flex gap-6 border-b-[1.5px] border-rule">
-        <button
-          role="tab"
-          type="button"
-          aria-selected={tab === "results"}
-          className={tabClass("results")}
-          onClick={() => setTab("results")}
-        >
-          <span className={`tabular-nums ${tab === "results" ? "hl-under" : ""}`}>결과 {participants.length}명</span>
-        </button>
-        <button
-          role="tab"
-          type="button"
-          aria-selected={tab === "input"}
-          className={tabClass("input")}
-          onClick={() => setTab("input")}
-        >
-          <span className={tab === "input" ? "hl-under" : ""}>내 시간 칠하기</span>
-        </button>
-      </div>
-
-      {saved && tab === "results" && (
-        <p role="status" className="-mt-2 text-sm">
-          <span className="hl-under-mint">저장함</span>
-        </p>
-      )}
-
-      {tab === "results" ? (
-        <section role="tabpanel" className="flex flex-col gap-8">
-          <ResultsList candidates={candidates} total={participants.length} />
-          {today && <ResultsGrid participants={participants} today={today} />}
-          {participants.length > 0 && (
-            <div>
-              <h2 className="mb-2 text-sm font-bold">참여한 사람</h2>
-              <ul className="flex flex-wrap gap-2">
-                {participants.map((p) => (
-                  <li
-                    key={p.id}
-                    className="flex items-center gap-0.5 rounded-full border border-ink bg-memo py-0.5 pr-0.5 pl-2 text-sm"
-                  >
-                    <span
-                      aria-hidden
-                      data-testid={`color-${p.name}`}
-                      style={{ backgroundColor: colorOf(p) }}
-                      className="mr-1 h-3.5 w-3.5 shrink-0 rounded-full border border-ink"
-                    />
-                    {p.name}
-                    <button
-                      type="button"
-                      aria-label={`${p.name} 삭제`}
-                      onClick={() => remove(p)}
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-ink-soft active:bg-rule active:text-ink"
+        {tab === "results" ? (
+          <section role="tabpanel" className="flex flex-col gap-8">
+            <ResultsList candidates={candidates} total={participants.length} />
+            {today && <ResultsGrid participants={participants} today={today} />}
+            {participants.length > 0 && (
+              <div>
+                <h2 className="mb-2 text-sm font-bold">참여한 사람</h2>
+                <ul className="flex flex-wrap gap-2">
+                  {participants.map((p) => (
+                    <li
+                      key={p.id}
+                      className="flex items-center gap-0.5 rounded-full border border-ink bg-memo py-0.5 pr-0.5 pl-2 text-sm"
                     >
-                      <IconClose size={14} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
-      ) : (
-        <section role="tabpanel" className="flex flex-col gap-4">
-          {editingName === null ? (
-            <div className="flex flex-col gap-3">
-              <p className="text-sm text-ink-soft">이름부터 적으면 칠할 수 있음</p>
-              <Button onClick={() => setNameDialog("open")} disabled={!today} className="w-full">
-                이름 적고 칠하기
-              </Button>
-            </div>
-          ) : (
-            <>
-              <div className="flex items-center justify-between gap-3">
-                <p className="min-w-0 truncate text-lg font-bold">{editingName}의 시간</p>
-                <button
-                  type="button"
-                  onClick={() => setNameDialog("open")}
-                  className={buttonClass("quiet", "shrink-0")}
-                >
-                  다른 이름으로
-                </button>
+                      <span
+                        aria-hidden
+                        data-testid={`color-${p.name}`}
+                        style={{ backgroundColor: colorOf(p) }}
+                        className="mr-1 h-3.5 w-3.5 shrink-0 rounded-full border border-ink"
+                      />
+                      {p.name}
+                      <button
+                        type="button"
+                        aria-label={`${p.name} 삭제`}
+                        onClick={() => remove(p)}
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-ink-soft active:bg-rule active:text-ink"
+                      >
+                        <IconClose size={14} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              {loadedNotice && (
-                <p role="status" className="-mt-2 text-sm">
-                  <span className="hl-under-mint">전에 쓴 거 불러옴</span>
-                </p>
-              )}
-              {today && <AvailabilityEditor value={draft} onChange={setDraft} today={today} color={me?.color} />}
-              <div className="sticky bottom-0 -mx-5 border-t-[1.5px] border-ink bg-paper px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-                {error && (
-                  <div className="mb-2">
-                    <FieldError>{error}</FieldError>
-                  </div>
-                )}
-                <Button onClick={save} disabled={saving} className="w-full">
-                  {saving ? "저장하는 중…" : "저장"}
+            )}
+          </section>
+        ) : (
+          <section role="tabpanel" className="flex flex-col gap-4">
+            {editingName === null ? (
+              <div className="flex flex-col gap-3">
+                <p className="text-sm text-ink-soft">이름부터 적으면 칠할 수 있음</p>
+                <Button onClick={() => setNameDialog("open")} disabled={!today} className="w-full">
+                  이름 적고 칠하기
                 </Button>
               </div>
-            </>
-          )}
-        </section>
-      )}
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="min-w-0 truncate text-lg font-bold">{editingName}의 시간</p>
+                  <button
+                    type="button"
+                    onClick={() => setNameDialog("open")}
+                    className={buttonClass("quiet", "shrink-0")}
+                  >
+                    다른 이름으로
+                  </button>
+                </div>
+                {loadedNotice && (
+                  <p role="status" className="-mt-2 text-sm">
+                    <span className="hl-under-mint">전에 쓴 거 불러옴</span>
+                  </p>
+                )}
+                {today && <AvailabilityEditor value={draft} onChange={setDraft} today={today} color={me?.color} />}
+                <div className="sticky bottom-0 -mx-5 border-t-[1.5px] border-ink bg-paper px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                  {error && (
+                    <div className="mb-2">
+                      <FieldError>{error}</FieldError>
+                    </div>
+                  )}
+                  <Button onClick={save} disabled={saving} className="w-full">
+                    {saving ? "저장하는 중…" : "저장"}
+                  </Button>
+                </div>
+              </>
+            )}
+          </section>
+        )}
+      </div>
       {askName && <NameDialog onSubmit={submitName} onClose={closeNameDialog} />}
-    </div>
+    </>
   );
 }

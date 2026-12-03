@@ -188,6 +188,28 @@ describe("RoomView", () => {
   });
 
   describe("name modal and paint color", () => {
+    test("the page behind the name modal is inert", async () => {
+      render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
+      await screen.findByRole("dialog", { name: "이름이 뭐임?" });
+      expect(screen.getByRole("heading", { name: "연말 송년회", hidden: true }).closest("[inert]")).not.toBeNull();
+    });
+
+    test("the page is usable again after the modal closes", async () => {
+      const user = userEvent.setup();
+      render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
+      const dialog = await screen.findByRole("dialog", { name: "이름이 뭐임?" });
+      await user.click(within(dialog).getByRole("button", { name: "구경만 하기" }));
+      expect(screen.getByRole("heading", { name: "연말 송년회" }).closest("[inert]")).toBeNull();
+    });
+
+    test("the resume tip is a hint under the field, not a placeholder", async () => {
+      render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
+      const dialog = await screen.findByRole("dialog", { name: "이름이 뭐임?" });
+      const input = within(dialog).getByLabelText("내 이름");
+      expect(input).not.toHaveAttribute("placeholder");
+      expect(input).toHaveAccessibleDescription("전에 적은 이름 쓰면 이어서 고칠 수 있음");
+    });
+
     test("each participant chip shows their color", () => {
       render(
         <RoomView

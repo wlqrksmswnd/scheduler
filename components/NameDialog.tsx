@@ -51,7 +51,7 @@ export function NameDialog({ onSubmit, onClose }: Props) {
             value={name}
             maxLength={20}
             autoFocus
-            placeholder="전에 적은 이름 쓰면 이어서 고칠 수 있음"
+            hint="전에 적은 이름 쓰면 이어서 고칠 수 있음"
             onChange={(e) => setName(e.target.value)}
             error={error}
           />
