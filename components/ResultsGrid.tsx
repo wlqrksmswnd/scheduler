@@ -34,7 +34,7 @@ export function ResultsGrid({ participants, today }: Props) {
               <div key={i} className="relative h-3.5">
                 {i % 2 === 0 && (
                   <span
-                    className={`absolute -top-[5px] right-1.5 text-[10px] leading-none tabular-nums ${
+                    className={`absolute -top-[6px] right-1.5 text-[11px] leading-none tabular-nums ${
                       i >= AFTER_MIDNIGHT ? "text-ink" : "text-ink-soft"
                     }`}
                   >

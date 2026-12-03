@@ -14,16 +14,17 @@ p{font-size:34px;margin-top:30px;color:#3a3530}
 .cols{position:absolute;right:96px;top:84px;display:flex;gap:12px}
 .col{width:46px;display:flex;flex-direction:column;gap:4px}
 .c{height:30px;border-radius:3px;background:#fffdf8;border:1.5px solid #ece5d8}
-.a1{background:rgba(255,225,77,.3);border-color:transparent}.a2{background:rgba(255,225,77,.6);border-color:transparent}.a3{background:rgba(255,225,77,.9);border-color:#3a3530}
+.a1{background:rgba(255,225,77,.3);border-color:transparent}.a2{background:rgba(255,225,77,.6);border-color:transparent}.a3{background:rgba(255,225,77,.9);border-color:transparent;border-radius:0}
+.run{border:2.5px solid #3a3530;border-radius:4px;display:flex;flex-direction:column;gap:4px;padding:2px;margin:-4.5px}
 </style></head><body>
 <div class="cols">
  <div class="col"><i class="c"></i><i class="c a1"></i><i class="c a1"></i><i class="c a2"></i><i class="c a2"></i><i class="c a1"></i><i class="c"></i></div>
- <div class="col"><i class="c a1"></i><i class="c a2"></i><i class="c a3"></i><i class="c a3"></i><i class="c a3"></i><i class="c a2"></i><i class="c a1"></i></div>
- <div class="col"><i class="c a2"></i><i class="c a2"></i><i class="c a3"></i><i class="c a2"></i><i class="c a1"></i><i class="c"></i><i class="c"></i></div>
+ <div class="col"><i class="c a1"></i><i class="c a2"></i><span class="run"><i class="c a3"></i><i class="c a3"></i><i class="c a3"></i></span><i class="c a2"></i><i class="c a1"></i></div>
+ <div class="col"><i class="c a2"></i><i class="c a2"></i><span class="run"><i class="c a3"></i></span><i class="c a2"></i><i class="c a1"></i><i class="c"></i><i class="c"></i></div>
 </div>
 <div class="wrap">
  <span class="tape">스케줄러</span>
- <h1>다 같이 <span class="hl">되는 시간</span><br>찾기</h1>
+ <h1>다 같이 되는<br><span class="hl">시간</span> 찾기</h1>
  <p>되는 시간 칠하면 됨</p>
 </div>
 </body></html>

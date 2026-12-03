@@ -55,7 +55,7 @@ export function ResultsList({ candidates, total }: Props) {
               </span>
               <div className="min-w-0">
                 <p className="font-bold tabular-nums">{rangeLabel(c.date, c.start, c.end)}</p>
-                <p className="text-sm text-ink-soft tabular-nums">{summary(c, total)}</p>
+                <p className="text-sm text-ink tabular-nums">{summary(c, total)}</p>
               </div>
             </li>
           ))}
@@ -68,7 +68,7 @@ export function ResultsList({ candidates, total }: Props) {
             {rest.map((c) => (
               <li key={key(c)} className="border-b border-rule py-2.5 pl-8 last:border-b-0">
                 <p className="text-sm font-bold tabular-nums">{rangeLabel(c.date, c.start, c.end)}</p>
-                <p className="text-xs text-ink-soft tabular-nums">{summary(c, total)}</p>
+                <p className="text-xs text-ink tabular-nums">{summary(c, total)}</p>
               </li>
             ))}
           </ul>

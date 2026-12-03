@@ -50,9 +50,7 @@ export function AvailabilityEditor({ value, onChange, today }: Props) {
                   className={`flex shrink-0 items-center gap-1 rounded-full border-[1.5px] px-3 py-1.5 text-sm tabular-nums ${
                     d === current
                       ? "border-ink bg-hl font-bold text-ink"
-                      : filled
-                        ? "border-ink bg-memo text-ink"
-                        : "border-rule bg-memo text-ink-soft"
+                      : "border-ink bg-memo text-ink"
                   }`}
                 >
                   {dateLabel(d)}

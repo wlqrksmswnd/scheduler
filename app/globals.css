@@ -5,7 +5,7 @@
   --color-paper: #faf7f2;
   --color-memo: #fffdf8;
   --color-ink: #3a3530;
-  --color-ink-soft: #8a8278;
+  --color-ink-soft: #6f675e;
   --color-rule: #ece5d8;
   --color-hl: #ffe14d;
   --color-hl-pink: #ff8fb1;
@@ -67,9 +67,18 @@
   border-radius: 2px 6px 3px 8px;
 }
 
-/* 칠한 시간 칸. 세로로 이어 칠하면 한 줄의 형광펜 획이 된다 */
-.hl-band {
-  background-image: linear-gradient(90deg, transparent 5%, rgb(255 225 77 / 0.88) 5%, rgb(255 225 77 / 0.88) 95%, transparent 95%);
+/* 칠한 시간 칸. 세로로 이어 칠하면 한 줄의 형광펜 획이 되고, 아래 줄이 비쳐 보인다 */
+.hl-stroke {
+  background: rgb(255 225 77 / 0.85);
+  mix-blend-mode: multiply;
+}
+.hl-cap-top {
+  border-top-left-radius: 10px 6px;
+  border-top-right-radius: 4px 8px;
+}
+.hl-cap-bottom {
+  border-bottom-left-radius: 4px 8px;
+  border-bottom-right-radius: 10px 6px;
 }
 
 .hl-under-pink {

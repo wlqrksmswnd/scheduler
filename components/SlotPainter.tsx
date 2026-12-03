@@ -69,11 +69,11 @@ export function SlotPainter({ date, slots, onChange }: Props) {
     <div>
       <p className="mb-2 text-sm">
         <span className="font-bold tabular-nums">{dateLabel(date)}</span>
-        <span className="text-ink-soft"> · 손가락으로 문질러서 칠하면 됨</span>
+        <span className="text-ink-soft"> · 손가락으로 문질러서 칠하면 됨. 스크롤은 왼쪽 시간 줄 잡고</span>
       </p>
       <div className="flex select-none">
-        {/* 라벨 열: 여기를 잡고 스크롤한다 */}
-        <div className="w-14 shrink-0">
+        {/* 라벨 열: 여기를 잡고 스크롤한다. 칠하는 칸과 다른 띠로 보이게 여백선을 긋는다. */}
+        <div className="mr-2 w-12 shrink-0 border-r-[1.5px] border-dashed border-ink-soft/60">
           {SLOT_INDICES.map((i) => (
             <div key={i} className="relative h-7">
               {i === AFTER_MIDNIGHT && (
@@ -88,6 +88,9 @@ export function SlotPainter({ date, slots, onChange }: Props) {
               )}
             </div>
           ))}
+          <div className="relative h-0">
+            <span className="absolute right-2 -translate-y-1/2 text-xs tabular-nums text-ink-soft">02:00</span>
+          </div>
         </div>
         <div
           className="flex-1 touch-none overflow-hidden rounded-lg border-[1.5px] border-ink bg-memo"
@@ -98,6 +101,9 @@ export function SlotPainter({ date, slots, onChange }: Props) {
         >
           {SLOT_INDICES.map((i) => {
             const on = selected.has(i);
+            // 이어 칠한 구간의 처음과 끝은 형광펜 끝처럼 둥글고 살짝 비스듬하다.
+            const capTop = on && !selected.has(i - 1);
+            const capBottom = on && !selected.has(i + 1);
             return (
               <button
                 key={i}
@@ -110,15 +116,23 @@ export function SlotPainter({ date, slots, onChange }: Props) {
                   onPointerDown(e, i);
                 }}
                 onClick={(e) => onClick(e, i)}
-                className={`block h-7 w-full ${i % 2 === 1 ? "border-b border-rule" : "border-b border-dashed border-rule/60"} ${
+                className={`relative block h-7 w-full ${i % 2 === 1 ? "border-b border-rule" : "border-b border-dashed border-rule/60"} ${
                   i === AFTER_MIDNIGHT ? "border-t-[1.5px] border-dashed border-t-ink-soft" : ""
-                } ${on ? "hl-band" : ""}`}
-              />
+                }`}
+              >
+                {on && (
+                  <span
+                    aria-hidden
+                    className={`hl-stroke pointer-events-none absolute inset-x-[6%] ${capTop ? "top-[3px] hl-cap-top" : "-top-px"} ${
+                      capBottom ? "bottom-[3px] hl-cap-bottom" : "-bottom-px"
+                    }`}
+                  />
+                )}
+              </button>
             );
           })}
         </div>
       </div>
-      <p className="mt-1 text-right text-xs text-ink-soft tabular-nums">~ 02:00</p>
     </div>
   );
 }
