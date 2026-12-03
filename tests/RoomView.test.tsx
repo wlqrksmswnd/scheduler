@@ -76,8 +76,10 @@ describe("RoomView", () => {
     const user = userEvent.setup();
     render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
     await enterName(user, "지은");
-    await user.click(screen.getByRole("button", { name: "저장" }));
-    expect(saveParticipant).toHaveBeenCalledWith("r1", "지은", {}, expect.stringMatching(/^#/));
+    await user.click(screen.getByRole("button", { name: "12월 19일" }));
+    await user.click(screen.getByRole("button", { name: "12/19 10:30" }));
+    await user.click(screen.getByRole("button", { name: "다 칠함" }));
+    expect(saveParticipant).toHaveBeenCalledWith("r1", "지은", { "2026-12-19": [1] }, expect.stringMatching(/^#/));
     expect(await screen.findByRole("tab", { name: "결과 2명" })).toHaveAttribute("aria-selected", "true");
   });
 
@@ -132,12 +134,14 @@ describe("RoomView", () => {
   });
 
   test("save shows the saved notice", async () => {
-    vi.mocked(saveParticipant).mockResolvedValue(p("b", "지은", {}));
+    vi.mocked(saveParticipant).mockResolvedValue(p("b", "지은", { "2026-12-19": [1] }));
     const user = userEvent.setup();
     render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
     await enterName(user, "지은");
     expect(screen.getByText("지은의 시간")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "저장" }));
+    await user.click(screen.getByRole("button", { name: "12월 19일" }));
+    await user.click(screen.getByRole("button", { name: "12/19 10:30" }));
+    await user.click(screen.getByRole("button", { name: "다 칠함" }));
     expect(await screen.findByText("저장함")).toBeInTheDocument();
   });
 
@@ -146,8 +150,13 @@ describe("RoomView", () => {
     const user = userEvent.setup();
     render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
     await enterName(user, "지은");
-    await user.click(screen.getByRole("button", { name: "저장" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("저장 못 함. 다시 해보셈");
+    await user.click(screen.getByRole("button", { name: "12월 19일" }));
+    await user.click(screen.getByRole("button", { name: "12/19 10:30" }));
+    expect(await screen.findByRole("alert", {}, { timeout: 2000 })).toHaveTextContent("저장 못 함. 다시 해보셈");
+    // 다시 누르면 다시 저장해 본다.
+    vi.mocked(saveParticipant).mockResolvedValue(p("b", "지은", { "2026-12-19": [1] }));
+    await user.click(screen.getByRole("button", { name: "다시 저장" }));
+    expect(await screen.findByText("저장됨")).toBeInTheDocument();
   });
 
   test("empty name error", async () => {
@@ -205,6 +214,56 @@ describe("RoomView", () => {
     expect(screen.getByText("아직 안 칠함")).toBeInTheDocument();
   });
 
+  describe("auto-save", () => {
+    const saved = p("b", "지은", { "2026-12-19": [1, 2, 3] });
+
+    test("painting saves by itself shortly after, no button needed", async () => {
+      vi.mocked(saveParticipant).mockResolvedValue(saved);
+      const user = userEvent.setup();
+      render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
+      await enterName(user, "지은");
+      await user.click(screen.getByRole("button", { name: "12월 19일" }));
+      for (const t of ["10:30", "11:00", "11:30"]) await user.click(screen.getByRole("button", { name: `12/19 ${t}` }));
+      expect(await screen.findByText("저장됨", {}, { timeout: 2000 })).toBeInTheDocument();
+      // 연달아 칠한 건 한 번에 저장한다.
+      expect(saveParticipant).toHaveBeenCalledTimes(1);
+      expect(saveParticipant).toHaveBeenCalledWith("r1", "지은", { "2026-12-19": [1, 2, 3] }, expect.stringMatching(/^#/));
+    });
+
+    test("picking a date without painting saves nothing", async () => {
+      const user = userEvent.setup();
+      render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
+      await enterName(user, "지은");
+      await user.click(screen.getByRole("button", { name: "12월 19일" }));
+      await new Promise((r) => setTimeout(r, 1200));
+      expect(saveParticipant).not.toHaveBeenCalled();
+    });
+
+    test("leaving the page saves right away", async () => {
+      vi.mocked(saveParticipant).mockResolvedValue(saved);
+      const user = userEvent.setup();
+      render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
+      await enterName(user, "지은");
+      await user.click(screen.getByRole("button", { name: "12월 19일" }));
+      await user.click(screen.getByRole("button", { name: "12/19 10:30" }));
+      await act(async () => {
+        window.dispatchEvent(new Event("pagehide"));
+      });
+      expect(saveParticipant).toHaveBeenCalledWith("r1", "지은", { "2026-12-19": [1] }, expect.stringMatching(/^#/));
+    });
+
+    test("switching to another name saves the current one first", async () => {
+      saveMe("r1", { name: "지은", color: PAINT_COLORS[0] });
+      vi.mocked(saveParticipant).mockResolvedValue(saved);
+      const user = userEvent.setup();
+      render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
+      await user.click(await screen.findByRole("button", { name: "12월 19일" }));
+      await user.click(screen.getByRole("button", { name: "12/19 10:30" }));
+      await user.click(screen.getByRole("button", { name: "다른 이름으로" }));
+      expect(saveParticipant).toHaveBeenCalledWith("r1", "지은", { "2026-12-19": [1] }, PAINT_COLORS[0]);
+    });
+  });
+
   describe("name modal and paint color", () => {
     test("the page behind the name modal is inert", async () => {
       render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
@@ -242,11 +301,13 @@ describe("RoomView", () => {
 
     test("saving sends my color", async () => {
       saveMe("r1", { name: "지은", color: PAINT_COLORS[5] });
-      vi.mocked(saveParticipant).mockResolvedValue(p("b", "지은", {}, PAINT_COLORS[5]));
+      vi.mocked(saveParticipant).mockResolvedValue(p("b", "지은", { "2026-12-19": [1] }, PAINT_COLORS[5]));
       const user = userEvent.setup();
       render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
-      await user.click(await screen.findByRole("button", { name: "저장" }));
-      expect(saveParticipant).toHaveBeenCalledWith("r1", "지은", {}, PAINT_COLORS[5]);
+      await user.click(await screen.findByRole("button", { name: "12월 19일" }));
+      await user.click(screen.getByRole("button", { name: "12/19 10:30" }));
+      await user.click(screen.getByRole("button", { name: "다 칠함" }));
+      expect(saveParticipant).toHaveBeenCalledWith("r1", "지은", { "2026-12-19": [1] }, PAINT_COLORS[5]);
     });
 
     test("an existing name takes that person's saved color", async () => {
