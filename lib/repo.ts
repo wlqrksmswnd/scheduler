@@ -137,14 +137,18 @@ export async function saveParticipant(
   const upsert = (values: Record<string, unknown>) =>
     getSupabase().from("participants").upsert(values, { onConflict: "room_id,name" }).select().single();
   let { data, error } = await upsert(color ? { ...row, color } : row);
-  // 0003 마이그레이션 전이라 color 열이 없으면 색 없이라도 저장한다.
-  if (error && color && isMissingColorColumn(error)) ({ data, error } = await upsert(row));
+  // 마이그레이션 전이라 color 열이 없거나(0003) 새 색을 옛 제약이 막으면(0004) 색 없이라도 저장한다.
+  if (error && color && isColorRejected(error)) ({ data, error } = await upsert(row));
   if (error) throw error;
   return toParticipant(data as ParticipantRow);
 }
 
-function isMissingColorColumn(error: { code?: string; message?: string }): boolean {
-  return error.code === "PGRST204" || (error.code === "42703" && /color/.test(error.message ?? ""));
+function isColorRejected(error: { code?: string; message?: string }): boolean {
+  const message = error.message ?? "";
+  if (error.code === "PGRST204") return true;
+  if (error.code === "42703") return /color/.test(message);
+  if (error.code === "23514") return /participants_color_check/.test(message);
+  return false;
 }
 
 export async function deleteParticipant(id: string): Promise<void> {

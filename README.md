@@ -19,7 +19,7 @@ Next.js 16 (App Router) · React 19 · Tailwind CSS 4 · Supabase (Postgres + Re
 ## Supabase 설정
 
 1. https://supabase.com 에서 프로젝트를 만들어요. 리전은 Northeast Asia (Seoul)를 추천해요.
-2. SQL Editor에서 `supabase/migrations/0001_init.sql`, `0002_host_accounts.sql`, `0003_participant_color.sql`을 차례로 붙여넣고 실행해요.
+2. SQL Editor에서 `supabase/migrations/0001_init.sql`, `0002_host_accounts.sql`, `0003_participant_color.sql`, `0004_twenty_colors.sql`을 차례로 붙여넣고 실행해요.
    - 0002는 기존 방을 모두 지워요(방장 없는 방이 남지 않게). 배포 전에만 돌린다고 보고 만든 마이그레이션이에요.
 3. Authentication → Sign In / Providers → Email에서 **Confirm email을 꺼요.** 방장 가입은 아이디를 가짜 이메일로 바꿔 쓰므로, 켜 두면 가입 직후 로그인이 안 돼요.
 4. Project Settings → API에서 값을 복사해 `.env.local`에 넣어요.

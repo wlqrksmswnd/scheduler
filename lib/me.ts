@@ -2,7 +2,15 @@ import { useMemo, useSyncExternalStore } from "react";
 import { PAINT_COLORS, type PaintColor } from "./paintColors";
 import { isValidName, normalizeName } from "./participants";
 
-export { PAINT_COLORS, colorOf, isPaintColor, pickPaintColor, type PaintColor } from "./paintColors";
+export {
+  PAINT_COLORS,
+  colorDistance,
+  colorOf,
+  contrastWithInk,
+  isPaintColor,
+  pickPaintColor,
+  type PaintColor,
+} from "./paintColors";
 
 /** 이 방에서 내가 쓰는 이름과 형광펜 색 */
 export type Me = { name: string; color: PaintColor };

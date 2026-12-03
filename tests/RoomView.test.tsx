@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RoomView } from "@/components/RoomView";
-import { PAINT_COLORS, loadMe, saveMe } from "@/lib/me";
+import { PAINT_COLORS, colorOf, loadMe, saveMe } from "@/lib/me";
 import { deleteParticipant, listParticipants, saveParticipant, subscribeParticipants } from "@/lib/repo";
 import type { Participant, ParticipantChange, Room } from "@/lib/types";
 
@@ -320,10 +320,12 @@ describe("RoomView", () => {
     test("a new person gets a color nobody in the room has", async () => {
       vi.spyOn(Math, "random").mockReturnValue(0);
       const user = userEvent.setup();
-      const others = PAINT_COLORS.slice(0, 5).map((c, i) => p(`p${i}`, `사람${i}`, {}, c));
+      const taken = PAINT_COLORS.slice(0, 19);
+      const others = taken.map((c, i) => p(`p${i}`, `사람${i}`, { "2026-12-19": [1] }, c));
       render(<RoomView room={room} initialParticipants={others} justCreated={false} />);
       await enterName(user, "지은");
-      expect(loadMe("r1")?.color).toBe(PAINT_COLORS[5]);
+      // 19명이 이미 색을 가져갔으면 남은 한 색을 받는다.
+      expect(loadMe("r1")?.color).toBe(PAINT_COLORS[19]);
     });
 
     test("signed-out visitor is asked for a name first and gets a random color", async () => {
@@ -333,7 +335,11 @@ describe("RoomView", () => {
       await enterName(user, "지은");
       expect(screen.queryByRole("dialog")).toBeNull();
       expect(screen.getByText("지은의 시간")).toBeInTheDocument();
-      expect(loadMe("r1")).toEqual({ name: "지은", color: PAINT_COLORS[3] });
+      const me = loadMe("r1");
+      expect(me?.name).toBe("지은");
+      // 방에 있는 민수 색과는 다른 색
+      expect(PAINT_COLORS).toContain(me?.color);
+      expect(me?.color).not.toBe(colorOf(p("a", "민수")));
     });
 
     test("painting uses my color", async () => {
@@ -385,7 +391,7 @@ describe("RoomView", () => {
       await user.click(await screen.findByRole("button", { name: "다른 이름으로" }));
       await enterName(user, "철수");
       expect(screen.getByText("철수의 시간")).toBeInTheDocument();
-      expect(loadMe("r1")).toEqual({ name: "철수", color: PAINT_COLORS[5] });
+      expect(loadMe("r1")).toEqual({ name: "철수", color: PAINT_COLORS[19] });
     });
   });
 });

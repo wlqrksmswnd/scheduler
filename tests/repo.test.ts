@@ -190,6 +190,24 @@ describe("participant color", () => {
     expect(second).not.toHaveProperty("color");
   });
 
+  test("before migration 0004 a new color is refused by the old check, so it saves without the color", async () => {
+    let n = 0;
+    state.respond = () =>
+      n++ === 0
+        ? { data: null, error: { code: "23514", message: 'new row for relation "participants" violates check constraint "participants_color_check"' } }
+        : { data: participantRow, error: null };
+    const saved = await saveParticipant("K7M2QX", "민수", {}, "#ff63ce");
+    expect(saved.name).toBe("민수");
+    const second = state.queries[1].calls.find((c) => c.method === "upsert")!.args[0] as Record<string, unknown>;
+    expect(second).not.toHaveProperty("color");
+  });
+
+  test("other check violations are not retried", async () => {
+    state.respond = () => ({ data: null, error: { code: "23514", message: 'violates check constraint "participants_name_check"' } });
+    await expect(saveParticipant("K7M2QX", "민수", {}, "#ff63ce")).rejects.toMatchObject({ code: "23514" });
+    expect(state.queries).toHaveLength(1);
+  });
+
   test("createRoom saves the host with their color", async () => {
     state.respond = (q) => ({ data: q.table === "rooms" ? roomRow() : { ...participantRow, color: "#ffb35c" }, error: null });
     const { host } = await createRoom(
