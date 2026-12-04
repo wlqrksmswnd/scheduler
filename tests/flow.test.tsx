@@ -121,7 +121,7 @@ describe("create → friend joins → records → host sees it", () => {
 
     await user.click(screen.getByRole("button", { name: "12월 19일" }));
     for (const t of ["20:00", "20:30", "21:00"]) await user.click(screen.getByRole("button", { name: `12/19 ${t}` }));
-    await user.click(screen.getByRole("button", { name: "다 칠함" }));
+    await user.click(screen.getByRole("button", { name: "저장하기" }));
 
     expect(await screen.findByText("저장함")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "결과 2명" })).toHaveAttribute("aria-selected", "true");
@@ -157,7 +157,7 @@ describe("create → friend joins → records → host sees it", () => {
     expect(screen.getByText("민수의 시간")).toBeInTheDocument();
     expect(screen.getByText("전에 쓴 거 불러옴")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "12/19 19:00" })).toHaveAttribute("aria-pressed", "true");
-    await user.click(screen.getByRole("button", { name: "다 칠함" }));
+    await user.click(screen.getByRole("button", { name: "저장하기" }));
     expect(await screen.findByText("저장함")).toBeInTheDocument();
     expect(db.participants).toHaveLength(1);
     expect(db.participants[0].color).toBe(hostColor);
@@ -172,7 +172,7 @@ describe("create → friend joins → records → host sees it", () => {
     await openRoom();
     await user.click(screen.getByRole("tab", { name: "내 시간 칠하기" }));
     expect(screen.getByText("민수의 시간")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "다 칠함" }));
+    await user.click(screen.getByRole("button", { name: "저장하기" }));
     expect(await screen.findByText("저장함")).toBeInTheDocument();
     expect(db.participants[0].color).toBe(hostColor);
   });
@@ -188,7 +188,7 @@ describe("create → friend joins → records → host sees it", () => {
     await user.click(within(dialog).getByRole("button", { name: "들어가기" }));
     await user.click(screen.getByRole("button", { name: "12월 19일" }));
     await user.click(screen.getByRole("button", { name: "12/19 20:00" }));
-    await user.click(screen.getByRole("button", { name: "다 칠함" }));
+    await user.click(screen.getByRole("button", { name: "저장하기" }));
     await screen.findByText("저장함");
     const color = db.participants.find((p) => p.name === "지은")!.color;
 
@@ -199,7 +199,7 @@ describe("create → friend joins → records → host sees it", () => {
     await user.click(screen.getByRole("tab", { name: "내 시간 칠하기" }));
     expect(screen.getByRole("button", { name: "12/19 20:00" })).toHaveAttribute("aria-pressed", "true");
     await user.click(screen.getByRole("button", { name: "12/19 20:30" }));
-    await user.click(screen.getByRole("button", { name: "다 칠함" }));
+    await user.click(screen.getByRole("button", { name: "저장하기" }));
     await screen.findByText("저장함");
     const again = db.participants.filter((p) => p.name === "지은");
     expect(again).toHaveLength(1);
@@ -238,7 +238,7 @@ describe("create → friend joins → records → host sees it", () => {
     await user.click(within(dialog).getByRole("button", { name: "들어가기" }));
     await user.click(screen.getByRole("button", { name: "12월 19일" }));
     await user.click(screen.getByRole("button", { name: "12/19 20:00" }));
-    await user.click(screen.getByRole("button", { name: "다 칠함" }));
+    await user.click(screen.getByRole("button", { name: "저장하기" }));
     expect(await screen.findByText("저장함")).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "내 시간 칠하기" }));

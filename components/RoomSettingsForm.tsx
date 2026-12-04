@@ -62,17 +62,20 @@ export function RoomSettingsForm({ room }: { room: Room }) {
       {!isOwner ? (
         <div aria-hidden className="mt-6 h-64 rounded-lg bg-rule/70" />
       ) : (
-        <form onSubmit={save} noValidate className="mt-6 flex flex-col gap-8">
+        // 칸이 적어 폼이 짧아도 저장 버튼은 화면 맨 아래에 붙어 있게 한다. 그만큼 아래를 비워 둔다.
+        <form onSubmit={save} noValidate className="mt-6 flex flex-col gap-8 pb-32">
           <RoomInfoFields value={draft} onChange={setDraft} />
-          <div className="sticky bottom-0 -mx-5 border-t-[1.5px] border-ink bg-paper px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            {error && (
-              <div className="mb-2">
-                <FieldError>{error}</FieldError>
-              </div>
-            )}
-            <Button type="submit" disabled={saving} className="w-full">
-              {saving ? "저장하는 중…" : "저장"}
-            </Button>
+          <div className="fixed inset-x-0 bottom-0 z-10 border-t-[1.5px] border-ink bg-paper">
+            <div className="mx-auto w-full max-w-md px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              {error && (
+                <div className="mb-2">
+                  <FieldError>{error}</FieldError>
+                </div>
+              )}
+              <Button type="submit" disabled={saving} className="w-full">
+                {saving ? "저장하는 중…" : "저장"}
+              </Button>
+            </div>
           </div>
         </form>
       )}

@@ -78,7 +78,7 @@ describe("RoomView", () => {
     await enterName(user, "지은");
     await user.click(screen.getByRole("button", { name: "12월 19일" }));
     await user.click(screen.getByRole("button", { name: "12/19 10:30" }));
-    await user.click(screen.getByRole("button", { name: "다 칠함" }));
+    await user.click(screen.getByRole("button", { name: "저장하기" }));
     expect(saveParticipant).toHaveBeenCalledWith("r1", "지은", { "2026-12-19": [1] }, expect.stringMatching(/^#/));
     expect(await screen.findByRole("tab", { name: "결과 2명" })).toHaveAttribute("aria-selected", "true");
   });
@@ -141,22 +141,23 @@ describe("RoomView", () => {
     expect(screen.getByText("지은의 시간")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "12월 19일" }));
     await user.click(screen.getByRole("button", { name: "12/19 10:30" }));
-    await user.click(screen.getByRole("button", { name: "다 칠함" }));
+    await user.click(screen.getByRole("button", { name: "저장하기" }));
     expect(await screen.findByText("저장함")).toBeInTheDocument();
   });
 
-  test("save failure shows the retry error", async () => {
+  test("save failure shows the error and pressing save again retries", async () => {
     vi.mocked(saveParticipant).mockRejectedValue(new Error("x"));
     const user = userEvent.setup();
     render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
     await enterName(user, "지은");
     await user.click(screen.getByRole("button", { name: "12월 19일" }));
     await user.click(screen.getByRole("button", { name: "12/19 10:30" }));
-    expect(await screen.findByRole("alert", {}, { timeout: 2000 })).toHaveTextContent("저장 못 함. 다시 해보셈");
-    // 다시 누르면 다시 저장해 본다.
+    await user.click(screen.getByRole("button", { name: "저장하기" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("저장 못 함. 다시 해보셈");
+    expect(screen.getByText("지은의 시간")).toBeInTheDocument();
     vi.mocked(saveParticipant).mockResolvedValue(p("b", "지은", { "2026-12-19": [1] }));
-    await user.click(screen.getByRole("button", { name: "다시 저장" }));
-    expect(await screen.findByText("저장됨")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "저장하기" }));
+    expect(await screen.findByText("저장함")).toBeInTheDocument();
   });
 
   test("empty name error", async () => {
@@ -214,53 +215,70 @@ describe("RoomView", () => {
     expect(screen.getByText("아직 안 칠함")).toBeInTheDocument();
   });
 
-  describe("auto-save", () => {
-    const saved = p("b", "지은", { "2026-12-19": [1, 2, 3] });
-
-    test("painting saves by itself shortly after, no button needed", async () => {
-      vi.mocked(saveParticipant).mockResolvedValue(saved);
+  describe("save button", () => {
+    test("painting alone saves nothing; the button saves", async () => {
+      vi.mocked(saveParticipant).mockResolvedValue(p("b", "지은", { "2026-12-19": [1, 2] }));
       const user = userEvent.setup();
       render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
       await enterName(user, "지은");
       await user.click(screen.getByRole("button", { name: "12월 19일" }));
-      for (const t of ["10:30", "11:00", "11:30"]) await user.click(screen.getByRole("button", { name: `12/19 ${t}` }));
-      expect(await screen.findByText("저장됨", {}, { timeout: 2000 })).toBeInTheDocument();
-      // 연달아 칠한 건 한 번에 저장한다.
+      for (const t of ["10:30", "11:00"]) await user.click(screen.getByRole("button", { name: `12/19 ${t}` }));
+      await new Promise((r) => setTimeout(r, 1000));
+      expect(saveParticipant).not.toHaveBeenCalled();
+      expect(screen.getByText("저장 안 한 거 있음")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "저장하기" }));
       expect(saveParticipant).toHaveBeenCalledTimes(1);
-      expect(saveParticipant).toHaveBeenCalledWith("r1", "지은", { "2026-12-19": [1, 2, 3] }, expect.stringMatching(/^#/));
+      expect(saveParticipant).toHaveBeenCalledWith("r1", "지은", { "2026-12-19": [1, 2] }, expect.stringMatching(/^#/));
     });
 
-    test("picking a date without painting saves nothing", async () => {
+    test("saving with nothing painted asks to paint first", async () => {
       const user = userEvent.setup();
       render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
       await enterName(user, "지은");
-      await user.click(screen.getByRole("button", { name: "12월 19일" }));
-      await new Promise((r) => setTimeout(r, 1200));
+      await user.click(screen.getByRole("button", { name: "저장하기" }));
+      expect(screen.getByRole("alert")).toHaveTextContent("시간부터 칠하셈");
       expect(saveParticipant).not.toHaveBeenCalled();
     });
 
-    test("leaving the page saves right away", async () => {
-      vi.mocked(saveParticipant).mockResolvedValue(saved);
+    test("clearing my saved entry can still be saved", async () => {
+      saveMe("r1", { name: "지은", color: PAINT_COLORS[0] });
+      vi.mocked(saveParticipant).mockResolvedValue(p("b", "지은", {}, PAINT_COLORS[0]));
+      const user = userEvent.setup();
+      render(
+        <RoomView room={room} initialParticipants={[p("a", "민수"), p("b", "지은", { "2026-12-19": [1] }, PAINT_COLORS[0])]} justCreated={false} />,
+      );
+      await user.click(screen.getByRole("tab", { name: "내 시간 칠하기" }));
+      await user.click(screen.getByRole("button", { name: "12/19 10:30" }));
+      await user.click(screen.getByRole("button", { name: "저장하기" }));
+      expect(saveParticipant).toHaveBeenCalledWith("r1", "지은", {}, PAINT_COLORS[0]);
+    });
+
+    test("leaving with unsaved changes asks the browser to warn", async () => {
       const user = userEvent.setup();
       render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
       await enterName(user, "지은");
+      const before = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(before);
+      expect(before.defaultPrevented).toBe(false);
       await user.click(screen.getByRole("button", { name: "12월 19일" }));
       await user.click(screen.getByRole("button", { name: "12/19 10:30" }));
-      await act(async () => {
-        window.dispatchEvent(new Event("pagehide"));
-      });
-      expect(saveParticipant).toHaveBeenCalledWith("r1", "지은", { "2026-12-19": [1] }, expect.stringMatching(/^#/));
+      const after = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(after);
+      expect(after.defaultPrevented).toBe(true);
     });
 
-    test("switching to another name saves the current one first", async () => {
+    test("switching name with unsaved changes asks first and keeps them on cancel", async () => {
       saveMe("r1", { name: "지은", color: PAINT_COLORS[0] });
-      vi.mocked(saveParticipant).mockResolvedValue(saved);
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
       const user = userEvent.setup();
       render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
       await user.click(await screen.findByRole("button", { name: "12월 19일" }));
       await user.click(screen.getByRole("button", { name: "12/19 10:30" }));
       await user.click(screen.getByRole("button", { name: "다른 이름으로" }));
-      expect(saveParticipant).toHaveBeenCalledWith("r1", "지은", { "2026-12-19": [1] }, PAINT_COLORS[0]);
+      expect(confirm).toHaveBeenCalledWith("저장 안 한 거 버리고 이름 바꿀 거임?");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByRole("button", { name: "12/19 10:30" })).toHaveAttribute("aria-pressed", "true");
+      expect(saveParticipant).not.toHaveBeenCalled();
     });
   });
 
@@ -306,7 +324,7 @@ describe("RoomView", () => {
       render(<RoomView room={room} initialParticipants={[]} justCreated={false} />);
       await user.click(await screen.findByRole("button", { name: "12월 19일" }));
       await user.click(screen.getByRole("button", { name: "12/19 10:30" }));
-      await user.click(screen.getByRole("button", { name: "다 칠함" }));
+      await user.click(screen.getByRole("button", { name: "저장하기" }));
       expect(saveParticipant).toHaveBeenCalledWith("r1", "지은", { "2026-12-19": [1] }, PAINT_COLORS[5]);
     });
 

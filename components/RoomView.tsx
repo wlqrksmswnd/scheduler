@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { deleteParticipant, listParticipants, saveParticipant, subscribeParticipants } from "@/lib/repo";
 import { applyChange, countedParticipants, hasRecorded, normalizeName } from "@/lib/participants";
-import { useAutoSave } from "@/lib/useAutoSave";
 import { colorOf, isPaintColor, pickPaintColor, saveMe, useStoredMe } from "@/lib/me";
 import { rankCandidates } from "@/lib/ranking";
 import { durationLabel, normalizeSlots } from "@/lib/slots";
@@ -46,7 +45,8 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
   // 칠하던 것. 이름이 바뀌면 그 이름으로 저장된 시간부터 다시 시작한다.
   const [edit, setEdit] = useState<{ name: string; slots: Slots } | null>(null);
   const [saved, setSaved] = useState(false);
-  const [finishing, setFinishing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -83,19 +83,23 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
   const existing = editingName ? participants.find((p) => p.name === editingName) : undefined;
   const touched = edit !== null && edit.name === editingName;
   const draft: Slots = touched ? edit.slots : existing && today ? normalizeSlots(existing.slots, today) : {};
-  // 칠하면 알아서 저장한다. 아직 아무것도 안 칠한 새 사람은 저장하지 않는다(인원에 안 들어가게).
-  const autoSave = useAutoSave(
-    (job: { name: string; slots: Slots; color?: string }) => saveParticipant(room.id, job.name, job.slots, job.color),
-    (saved: Participant) => setParticipants((list) => applyChange(list, { type: "upsert", participant: saved }, room.id)),
-  );
   const setDraft = (slots: Slots) => {
     if (!editingName || !today) return;
     setEdit({ name: editingName, slots });
     // 저장한 뒤에 또 고치면 "저장함"은 더 이상 맞지 않는다.
     setSaved(false);
-    const clean = normalizeSlots(slots, today);
-    autoSave.schedule(hasRecorded({ slots: clean }) || existing ? { name: editingName, slots: clean, color: me?.color } : null);
+    setSaveError(null);
   };
+  // 칠하고 저장 안 한 채 나가려 하면 브라우저가 한 번 물어보게 한다.
+  useEffect(() => {
+    if (!touched) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [touched]);
   const loadedNotice = Boolean(existing) && !touched;
 
   // 이 이름으로 이미 칠한 사람이 있으면 그 사람 색을, 아니면 방에 아직 없는 색을 집는다.
@@ -132,18 +136,30 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
 
   const closeNameDialog = useCallback(() => setNameDialog("closed"), []);
 
-  /** 다 칠했으면 남은 걸 마저 저장하고 결과를 보여준다. */
-  const finish = async () => {
-    setFinishing(true);
-    const ok = await autoSave.flush();
-    setFinishing(false);
-    if (!ok) return;
-    setSaved(hasRecorded({ slots: draft }));
-    setTab("results");
+  /** 저장 버튼. 아직 아무것도 안 칠한 새 사람은 저장하지 않는다(인원에 안 들어가게). */
+  const save = async () => {
+    if (!editingName || !today || saving) return;
+    const slots = normalizeSlots(draft, today);
+    if (!hasRecorded({ slots }) && !existing) return setSaveError("시간부터 칠하셈");
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const row = await saveParticipant(room.id, editingName, slots, me?.color);
+      setParticipants((list) => applyChange(list, { type: "upsert", participant: row }, room.id));
+      setEdit(null);
+      setSaved(hasRecorded({ slots }));
+      setTab("results");
+    } catch {
+      setSaveError("저장 못 함. 다시 해보셈");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const switchName = () => {
-    void autoSave.flush();
+    if (touched && !window.confirm("저장 안 한 거 버리고 이름 바꿀 거임?")) return;
+    setEdit(null);
+    setSaveError(null);
     setNameDialog("open");
   };
 
@@ -152,10 +168,7 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
     try {
       await deleteParticipant(p.id);
       setParticipants((list) => applyChange(list, { type: "delete", id: p.id }, room.id));
-      if (editingName === p.name) {
-        autoSave.schedule(null);
-        setEdit(null);
-      }
+      if (editingName === p.name) setEdit(null);
     } catch {
       window.alert("못 지움. 다시 해보셈");
     }
@@ -287,24 +300,19 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
                 )}
                 {today && <AvailabilityEditor value={draft} onChange={setDraft} today={today} color={me?.color} />}
                 <div className="sticky bottom-0 -mx-5 border-t-[1.5px] border-ink bg-paper px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-                  {autoSave.status === "error" ? (
-                    <div className="mb-2 flex items-center justify-between gap-3">
-                      <FieldError>저장 못 함. 다시 해보셈</FieldError>
-                      <button type="button" onClick={() => void autoSave.flush()} className={buttonClass("quiet", "shrink-0")}>
-                        다시 저장
-                      </button>
+                  {saveError ? (
+                    <div className="mb-2">
+                      <FieldError>{saveError}</FieldError>
                     </div>
                   ) : (
-                    <p role="status" className="mb-2 text-center text-xs text-ink-soft">
-                      {autoSave.status === "saving"
-                        ? "저장하는 중…"
-                        : autoSave.status === "saved"
-                          ? "저장됨"
-                          : "칠하면 알아서 저장됨"}
-                    </p>
+                    touched && (
+                      <p role="status" className="mb-2 text-center text-xs text-ink-soft">
+                        저장 안 한 거 있음
+                      </p>
+                    )
                   )}
-                  <Button onClick={finish} disabled={finishing} className="w-full">
-                    다 칠함
+                  <Button onClick={save} disabled={saving} className="w-full">
+                    {saving ? "저장하는 중…" : "저장하기"}
                   </Button>
                 </div>
               </>
