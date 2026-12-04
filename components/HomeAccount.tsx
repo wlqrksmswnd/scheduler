@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createdLabel } from "@/lib/account";
 import { signOut } from "@/lib/auth";
+import { forgetAllMe } from "@/lib/me";
 import { listMyRooms } from "@/lib/repo";
 import type { Account, Room } from "@/lib/types";
 import { useAuth } from "@/lib/useAuth";
@@ -61,6 +62,7 @@ function SignedIn({ user }: { user: Account }) {
     setSigningOut(true);
     try {
       await signOut();
+      forgetAllMe();
     } catch {
       setSigningOut(false);
     }

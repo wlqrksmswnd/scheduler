@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { PAINT_COLORS, colorDistance, colorOf, contrastWithInk, loadMe, pickPaintColor, saveMe } from "@/lib/me";
+import { PAINT_COLORS, colorDistance, colorOf, contrastWithInk, forgetAllMe, loadMe, pickPaintColor, saveMe } from "@/lib/me";
 
 beforeEach(() => localStorage.clear());
 
@@ -87,4 +87,16 @@ test("migration 0004 allows exactly the palette", async () => {
   const sql = readFileSync("supabase/migrations/0004_twenty_colors.sql", "utf8");
   const inSql = [...sql.matchAll(/'(#[0-9a-f]{6})'/g)].map((m) => m[1]);
   expect(inSql).toEqual([...PAINT_COLORS]);
+});
+
+describe("forgetAllMe", () => {
+  test("forgets my name in every room and leaves other storage alone", () => {
+    saveMe("AAAAAA", { name: "민수", color: PAINT_COLORS[0] });
+    saveMe("BBBBBB", { name: "민수", color: PAINT_COLORS[1] });
+    localStorage.setItem("something-else", "1");
+    forgetAllMe();
+    expect(loadMe("AAAAAA")).toBeNull();
+    expect(loadMe("BBBBBB")).toBeNull();
+    expect(localStorage.getItem("something-else")).toBe("1");
+  });
 });

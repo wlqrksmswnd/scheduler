@@ -50,6 +50,22 @@ export function saveMe(roomId: string, me: Me): void {
   listeners.forEach((l) => l());
 }
 
+/**
+ * 이 기기에서 방마다 기억해 둔 이름을 모두 잊는다. 로그아웃할 때 쓴다.
+ * 안 그러면 로그아웃한 뒤에도 방에 들어가면 방장 이름으로 칠하게 된다.
+ */
+export function forgetAllMe(): void {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(PREFIX)) keys.push(k);
+    }
+    keys.forEach((k) => localStorage.removeItem(k));
+  } catch {}
+  listeners.forEach((l) => l());
+}
+
 function subscribe(onChange: () => void) {
   listeners.add(onChange);
   const onStorage = (e: StorageEvent) => {

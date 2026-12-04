@@ -129,4 +129,25 @@ describe("HomeAccount", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "로그아웃" }));
     expect(signOut).toHaveBeenCalled();
   });
+
+  test("sign out forgets the names I used in rooms on this device", async () => {
+    authState.value = { status: "signedIn", user: { id: "u1", username: "minsu", nickname: "민수" } };
+    vi.mocked(listMyRooms).mockResolvedValue([]);
+    vi.mocked(signOut).mockResolvedValue();
+    localStorage.setItem("scheduler:me:K7M2QX", JSON.stringify({ name: "민수", color: "#ffe14d" }));
+    render(<HomeAccount />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "로그아웃" }));
+    await waitFor(() => expect(localStorage.getItem("scheduler:me:K7M2QX")).toBeNull());
+  });
+
+  test("a failed sign out keeps them", async () => {
+    authState.value = { status: "signedIn", user: { id: "u1", username: "minsu", nickname: "민수" } };
+    vi.mocked(listMyRooms).mockResolvedValue([]);
+    vi.mocked(signOut).mockRejectedValue(new Error("x"));
+    localStorage.setItem("scheduler:me:K7M2QX", JSON.stringify({ name: "민수", color: "#ffe14d" }));
+    render(<HomeAccount />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "로그아웃" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "로그아웃" })).toBeEnabled());
+    expect(localStorage.getItem("scheduler:me:K7M2QX")).not.toBeNull();
+  });
 });
