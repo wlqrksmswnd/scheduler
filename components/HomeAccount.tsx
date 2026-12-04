@@ -31,10 +31,10 @@ function SignedOut() {
     <section className="flex flex-col gap-3">
       <p className="text-sm text-ink">방 만들려면 로그인 필요함</p>
       <div className="flex gap-2">
-        <Link href="/login?next=%2Fnew" className={buttonClass("primary", "flex-1 no-underline")}>
+        <Link href="/login" className={buttonClass("primary", "flex-1 no-underline")}>
           로그인
         </Link>
-        <Link href="/signup?next=%2Fnew" className={buttonClass("secondary", "flex-1 no-underline")}>
+        <Link href="/signup" className={buttonClass("secondary", "flex-1 no-underline")}>
           가입
         </Link>
       </div>

@@ -88,8 +88,8 @@ describe("HomeAccount", () => {
   test("signed out shows the hint and auth links", () => {
     render(<HomeAccount />);
     expect(screen.getByText("방 만들려면 로그인 필요함")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "로그인" })).toHaveAttribute("href", "/login?next=%2Fnew");
-    expect(screen.getByRole("link", { name: "가입" })).toHaveAttribute("href", "/signup?next=%2Fnew");
+    expect(screen.getByRole("link", { name: "로그인" })).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("link", { name: "가입" })).toHaveAttribute("href", "/signup");
   });
 
   test("loading shows neither state", () => {
