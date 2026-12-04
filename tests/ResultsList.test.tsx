@@ -68,9 +68,32 @@ describe("ResultsGrid", () => {
       { id: "b", roomId: "r1", name: "b", slots: { "2026-12-19": [1] }, updatedAt: "", color: null },
     ];
     render(<ResultsGrid participants={people} today="2026-12-03" />);
-    expect(screen.getByRole("heading", { name: "날짜별로 겹친 정도" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "일정 캘린더" })).toBeInTheDocument();
     expect(screen.getByText("12/19 토")).toBeInTheDocument();
     expect(screen.getByText("12/20 일")).toBeInTheDocument();
+  });
+
+  test("slots only one friend painted use that friend's color; overlaps stay highlighter yellow", async () => {
+    const { ResultsGrid } = await import("@/components/ResultsGrid");
+    const people: Participant[] = [
+      { id: "a", roomId: "r1", name: "민수", slots: { "2026-12-19": [0, 1] }, updatedAt: "", color: "#8ccbff" },
+      { id: "b", roomId: "r1", name: "지은", slots: { "2026-12-19": [1, 2] }, updatedAt: "", color: "#faa6b0" },
+    ];
+    render(<ResultsGrid participants={people} today="2026-12-03" />);
+    expect(screen.getByTitle("12/19 토 10:00 · 민수만 됨").style.backgroundColor).toMatch(/^rgba\(140, 203, 255/);
+    expect(screen.getByTitle("12/19 토 11:00 · 지은만 됨").style.backgroundColor).toMatch(/^rgba\(250, 166, 176/);
+    expect(screen.getByTitle("12/19 토 10:30 · 2명").style.backgroundColor).toMatch(/^rgba?\(255, 225, 77/);
+  });
+
+  test("the legend names each friend's color", async () => {
+    const { ResultsGrid } = await import("@/components/ResultsGrid");
+    const people: Participant[] = [
+      { id: "a", roomId: "r1", name: "민수", slots: { "2026-12-19": [0] }, updatedAt: "", color: "#8ccbff" },
+      { id: "b", roomId: "r1", name: "지은", slots: { "2026-12-19": [0] }, updatedAt: "", color: "#faa6b0" },
+    ];
+    render(<ResultsGrid participants={people} today="2026-12-03" />);
+    expect(screen.getByTestId("legend-민수").style.backgroundColor).toMatch(/^rgba\(140, 203, 255/);
+    expect(screen.getByTestId("legend-지은").style.backgroundColor).toMatch(/^rgba\(250, 166, 176/);
   });
 
   test("hidden with no participants", async () => {

@@ -34,3 +34,11 @@ test("unpainted dates are absent and columns are sorted", () => {
   );
   expect(cols.map((c) => c.date)).toEqual(["2026-12-04", "2026-12-10", "2026-12-20"]);
 });
+
+test("a slot only one person painted remembers who", () => {
+  const cols = heatColumns([p("a", { "2026-12-19": [0, 1] }), p("b", { "2026-12-19": [1, 2] })], today);
+  expect(cols[0].only[0]).toBe("a");
+  expect(cols[0].only[1]).toBeNull();
+  expect(cols[0].only[2]).toBe("b");
+  expect(cols[0].only[3]).toBeNull();
+});
