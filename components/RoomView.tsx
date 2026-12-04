@@ -6,7 +6,7 @@ import { deleteParticipant, listParticipants, saveParticipant, subscribeParticip
 import { applyChange, countedParticipants, hasRecorded, normalizeName } from "@/lib/participants";
 import { colorOf, isPaintColor, pickPaintColor, saveMe, useStoredMe } from "@/lib/me";
 import { rankCandidates } from "@/lib/ranking";
-import { durationLabel, normalizeSlots } from "@/lib/slots";
+import { durationLabel, isScheduleOver, lastPaintedDate, normalizeSlots } from "@/lib/slots";
 import { useAuth } from "@/lib/useAuth";
 import { useClientValue, useToday } from "@/lib/useToday";
 import type { Participant, Room, Slots } from "@/lib/types";
@@ -78,6 +78,12 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
   const candidates = useMemo(
     () => (today ? rankCandidates(counted, room.durationMinutes, today) : []),
     [counted, room.durationMinutes, today],
+  );
+
+  // 다들 칠한 날짜가 모두 지났으면 끝난 약속이다.
+  const scheduleOver = useMemo(
+    () => today !== null && isScheduleOver(lastPaintedDate(participants.map((p) => p.slots)), today),
+    [participants, today],
   );
 
   const existing = editingName ? participants.find((p) => p.name === editingName) : undefined;
@@ -183,6 +189,12 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
       <div className="flex flex-col gap-6" inert={askName}>
         <header>
           <TopBar back={<BackLink href="/">메인으로</BackLink>} />
+          {scheduleOver && (
+            <p className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+              <span className="rounded-full border-[1.5px] border-ink bg-rule px-3 py-0.5 text-xs font-bold">일정 종료</span>
+              <span className="text-ink-soft">칠한 날짜가 다 지나감</span>
+            </p>
+          )}
           <h1 className="mt-4 font-display text-[30px] leading-tight break-words">{room.title}</h1>
           {room.description && <p className="mt-1.5 text-[15px] leading-relaxed break-words">{room.description}</p>}
           {room.durationMinutes && (

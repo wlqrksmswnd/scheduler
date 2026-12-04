@@ -4,6 +4,8 @@ import {
   addDays,
   addMonths,
   durationLabel,
+  isScheduleOver,
+  lastPaintedDate,
   maxSelectableDate,
   normalizeSlots,
   rangeLabel,
@@ -66,5 +68,19 @@ describe("normalizeSlots", () => {
   });
   test("non-object input becomes empty", () => {
     expect(normalizeSlots(null, "2026-12-03")).toEqual({});
+  });
+});
+
+describe("schedule over", () => {
+  test("the last date anyone painted", () => {
+    expect(lastPaintedDate([{ "2026-12-19": [0] }, { "2026-12-24": [3], "2026-12-30": [] }, {}])).toBe("2026-12-24");
+    expect(lastPaintedDate([{}, { "2026-12-19": [] }])).toBeNull();
+    expect(lastPaintedDate([])).toBeNull();
+  });
+
+  test("over once every painted date is before today", () => {
+    expect(isScheduleOver("2026-12-02", "2026-12-03")).toBe(true);
+    expect(isScheduleOver("2026-12-03", "2026-12-03")).toBe(false);
+    expect(isScheduleOver(null, "2026-12-03")).toBe(false);
   });
 });

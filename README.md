@@ -19,7 +19,7 @@ Next.js 16 (App Router) · React 19 · Tailwind CSS 4 · Supabase (Postgres + Re
 ## Supabase 설정
 
 1. https://supabase.com 에서 프로젝트를 만들어요. 리전은 Northeast Asia (Seoul)를 추천해요.
-2. SQL Editor에서 `supabase/migrations/0001_init.sql`, `0002_host_accounts.sql`, `0003_participant_color.sql`, `0004_twenty_colors.sql`을 차례로 붙여넣고 실행해요.
+2. SQL Editor에서 `supabase/migrations/0001_init.sql`, `0002_host_accounts.sql`, `0003_participant_color.sql`, `0004_twenty_colors.sql`, `0005_room_delete.sql`을 차례로 붙여넣고 실행해요.
    - 0002는 기존 방을 모두 지워요(방장 없는 방이 남지 않게). 배포 전에만 돌린다고 보고 만든 마이그레이션이에요.
 3. Authentication → Sign In / Providers → Email에서 **Confirm email을 꺼요.** 방장 가입은 아이디를 가짜 이메일로 바꿔 쓰므로, 켜 두면 가입 직후 로그인이 안 돼요.
 4. Project Settings → API에서 값을 복사해 `.env.local`에 넣어요.
@@ -48,5 +48,6 @@ Next.js 16 (App Router) · React 19 · Tailwind CSS 4 · Supabase (Postgres + Re
 - [ ] 방장만 "방 설정"이 보이고, 친구가 `/r/코드/settings`를 열면 방 화면으로 돌아간다
 - [ ] 메인에서 방 코드를 소문자나 하이픈 섞어 넣어도 들어가진다 (카톡·인스타 인앱 브라우저)
 - [ ] 폰 두 대로 같은 방을 열고 한쪽에서 저장하면 다른 쪽 결과가 바로 바뀐다
+- [ ] 방장이 방 설정에서 "방 해산하기"를 누르면 방이 지워지고, 친구가 링크를 열면 "그런 방 없음"이 나온다
 - [ ] 21:00~02:00처럼 자정을 넘는 시간이 한 줄로 표시된다
 - [ ] 브라우저로 `/api/keepalive`를 열면 401이 나온다

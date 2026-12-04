@@ -7,9 +7,9 @@ const nav = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 const authState = vi.hoisted(() => ({ value: { status: "loading" } as AuthState }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: nav.replace, push: nav.push }) }));
 vi.mock("@/lib/useAuth", () => ({ useAuth: () => authState.value }));
-vi.mock("@/lib/repo", () => ({ updateRoom: vi.fn() }));
+vi.mock("@/lib/repo", () => ({ updateRoom: vi.fn(), deleteRoom: vi.fn() }));
 
-import { updateRoom } from "@/lib/repo";
+import { deleteRoom, updateRoom } from "@/lib/repo";
 import { RoomSettingsForm } from "@/components/RoomSettingsForm";
 
 const room: Room = {
@@ -26,6 +26,8 @@ beforeEach(() => {
   nav.replace.mockReset();
   nav.push.mockReset();
   vi.mocked(updateRoom).mockReset();
+  vi.mocked(deleteRoom).mockReset();
+  vi.restoreAllMocks();
   authState.value = owner;
 });
 
@@ -106,4 +108,35 @@ test("unchanged save just goes back without updating", async () => {
 test("back link goes to the room", () => {
   render(<RoomSettingsForm room={room} />);
   expect(screen.getByRole("link", { name: "방으로" })).toHaveAttribute("href", "/r/r1");
+});
+
+test("disbanding deletes the room after confirming and goes home", async () => {
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  vi.mocked(deleteRoom).mockResolvedValue();
+  const user = userEvent.setup();
+  render(<RoomSettingsForm room={room} />);
+  await user.click(screen.getByRole("button", { name: "방 해산하기" }));
+  expect(confirm).toHaveBeenCalledWith("방 해산할 거임? 다들 칠한 시간도 같이 지워지고 되돌릴 수 없음");
+  expect(deleteRoom).toHaveBeenCalledWith("r1");
+  await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/"));
+});
+
+test("cancelling the confirm keeps the room", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(false);
+  const user = userEvent.setup();
+  render(<RoomSettingsForm room={room} />);
+  await user.click(screen.getByRole("button", { name: "방 해산하기" }));
+  expect(deleteRoom).not.toHaveBeenCalled();
+  expect(nav.replace).not.toHaveBeenCalled();
+});
+
+test("a failed disband says so and stays", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  vi.mocked(deleteRoom).mockRejectedValue(new Error("x"));
+  const user = userEvent.setup();
+  render(<RoomSettingsForm room={room} />);
+  await user.click(screen.getByRole("button", { name: "방 해산하기" }));
+  expect(await screen.findByText("해산 못 함. 다시 해보셈")).toBeInTheDocument();
+  expect(nav.replace).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "방 해산하기" })).toBeEnabled();
 });

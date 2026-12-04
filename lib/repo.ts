@@ -2,9 +2,9 @@ import { AuthFailure } from "./auth";
 import { isPaintColor } from "./paintColors";
 import { normalizeName } from "./participants";
 import { generateRoomCode, isRoomCode, normalizeRoomCode } from "./roomCode";
-import { normalizeSlots, todayKST } from "./slots";
+import { lastPaintedDate, normalizeSlots, todayKST } from "./slots";
 import { getSupabase } from "./supabase";
-import type { Participant, ParticipantChange, Room, RoomInfo, Slots } from "./types";
+import type { MyRoom, Participant, ParticipantChange, Room, RoomInfo, Slots } from "./types";
 
 type RoomRow = {
   id: string;
@@ -99,17 +99,29 @@ export async function updateRoom(id: string, input: RoomInfo): Promise<Room> {
   return toRoom(data as RoomRow);
 }
 
-/** 로그인한 사람이 만든 방, 최근 것부터. */
-export async function listMyRooms(): Promise<Room[]> {
+/** 로그인한 사람이 만든 방, 최근 것부터. 일정이 끝났는지 보려고 칠한 시간도 같이 받는다. */
+export async function listMyRooms(): Promise<MyRoom[]> {
   const ownerId = await currentUserId();
   if (!ownerId) return [];
   const { data, error } = await getSupabase()
     .from("rooms")
-    .select()
+    .select("*, participants(slots)")
     .eq("owner_id", ownerId)
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return (data as RoomRow[]).map(toRoom);
+  return (data as (RoomRow & { participants?: { slots: unknown }[] })[]).map((r) => ({
+    ...toRoom(r),
+    lastDate: lastPaintedDate(
+      (r.participants ?? []).map((p) => (p.slots && typeof p.slots === "object" ? p.slots : {}) as Slots),
+    ),
+  }));
+}
+
+/** 방 해산. 방장만 된다. 참여자는 DB에서 같이 지워진다(cascade). RLS가 막으면 지운 행이 없으므로 실패로 본다. */
+export async function deleteRoom(id: string): Promise<void> {
+  const { data, error } = await getSupabase().from("rooms").delete().eq("id", id).select("id");
+  if (error) throw error;
+  if (!data || (data as unknown[]).length === 0) throw new Error("방을 지우지 못함");
 }
 
 export async function listParticipants(roomId: string): Promise<Participant[]> {

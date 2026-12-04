@@ -6,8 +6,10 @@ import { createdLabel } from "@/lib/account";
 import { signOut } from "@/lib/auth";
 import { forgetAllMe } from "@/lib/me";
 import { listMyRooms } from "@/lib/repo";
-import type { Account, Room } from "@/lib/types";
+import { isScheduleOver } from "@/lib/slots";
+import type { Account, MyRoom } from "@/lib/types";
 import { useAuth } from "@/lib/useAuth";
+import { useToday } from "@/lib/useToday";
 import { IconChevronRight } from "./icons";
 import { buttonClass } from "./ui/Button";
 
@@ -44,7 +46,8 @@ function SignedOut() {
 }
 
 function SignedIn({ user }: { user: Account }) {
-  const [rooms, setRooms] = useState<Room[] | null>(null);
+  const [rooms, setRooms] = useState<MyRoom[] | null>(null);
+  const today = useToday();
   const [failed, setFailed] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -103,6 +106,11 @@ function SignedIn({ user }: { user: Account }) {
                   className="flex items-center gap-3 px-4 py-3.5 no-underline active:bg-paper"
                 >
                   <span className="min-w-0 flex-1 truncate font-bold">{r.title}</span>
+                  {today && isScheduleOver(r.lastDate, today) && (
+                    <span className="shrink-0 rounded-full border border-ink bg-rule px-2 py-px text-[11px] font-bold">
+                      일정 종료
+                    </span>
+                  )}
                   <span className="shrink-0 text-xs text-ink-soft tabular-nums">{createdLabel(r.createdAt)}</span>
                   <span className="shrink-0 text-ink-soft">
                     <IconChevronRight size={18} />

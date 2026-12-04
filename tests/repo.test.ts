@@ -15,7 +15,7 @@ const state = vi.hoisted(() => ({
 
 function makeBuilder(q: Query) {
   const builder: Record<string, unknown> = {};
-  for (const m of ["insert", "select", "eq", "order", "update", "upsert"]) {
+  for (const m of ["insert", "select", "eq", "order", "update", "upsert", "delete"]) {
     builder[m] = (...args: unknown[]) => {
       q.calls.push({ method: m, args });
       return builder;
@@ -45,7 +45,7 @@ vi.mock("@/lib/supabase", () => ({
   }),
 }));
 
-import { createRoom, getRoom, listMyRooms, saveParticipant, updateRoom } from "@/lib/repo";
+import { createRoom, deleteRoom, getRoom, listMyRooms, saveParticipant, updateRoom } from "@/lib/repo";
 import { AuthFailure } from "@/lib/auth";
 
 const roomRow = (id = "K7M2QX") => ({
@@ -156,6 +156,19 @@ describe("listMyRooms", () => {
     expect(calls).toContainEqual({ method: "order", args: ["created_at", { ascending: false }] });
   });
 
+  test("brings the last painted date of each room along", async () => {
+    state.respond = () => ({
+      data: [
+        { ...roomRow("AAAAAA"), participants: [{ slots: { "2026-12-19": [0] } }, { slots: { "2026-12-24": [1] } }] },
+        { ...roomRow("BBBBBB"), participants: [] },
+      ],
+      error: null,
+    });
+    const rooms = await listMyRooms();
+    expect(rooms.map((r) => r.lastDate)).toEqual(["2026-12-24", null]);
+    expect(state.queries[0].calls).toContainEqual({ method: "select", args: ["*, participants(slots)"] });
+  });
+
   test("signed out returns an empty list", async () => {
     state.session = null;
     expect(await listMyRooms()).toEqual([]);
@@ -217,5 +230,26 @@ describe("participant color", () => {
     const p = state.queries.find((q) => q.table === "participants")!;
     expect((p.calls.find((c) => c.method === "upsert")!.args[0] as Record<string, unknown>).color).toBe("#ffb35c");
     expect(host.color).toBe("#ffb35c");
+  });
+});
+
+describe("deleteRoom", () => {
+  test("deletes the room by id", async () => {
+    state.respond = () => ({ data: [{ id: "K7M2QX" }], error: null });
+    await deleteRoom("K7M2QX");
+    const calls = state.queries[0].calls;
+    expect(state.queries[0].table).toBe("rooms");
+    expect(calls).toContainEqual({ method: "delete", args: [] });
+    expect(calls).toContainEqual({ method: "eq", args: ["id", "K7M2QX"] });
+  });
+
+  test("rejects when nothing was deleted (not the owner)", async () => {
+    state.respond = () => ({ data: [], error: null });
+    await expect(deleteRoom("K7M2QX")).rejects.toBeTruthy();
+  });
+
+  test("rejects on a database error", async () => {
+    state.respond = () => ({ data: null, error: { code: "42501", message: "denied" } });
+    await expect(deleteRoom("K7M2QX")).rejects.toBeTruthy();
   });
 });

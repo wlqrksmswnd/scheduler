@@ -215,6 +215,30 @@ describe("RoomView", () => {
     expect(screen.getByText("아직 안 칠함")).toBeInTheDocument();
   });
 
+  describe("schedule over", () => {
+    test("once every painted date has passed the room says 일정 종료", () => {
+      render(
+        <RoomView
+          room={room}
+          initialParticipants={[p("a", "민수", { "2026-12-01": [0] }), p("b", "지은", { "2026-12-02": [1] })]}
+          justCreated={false}
+        />,
+      );
+      expect(screen.getByText("일정 종료")).toBeInTheDocument();
+    });
+
+    test("not while any painted date is today or later", () => {
+      render(
+        <RoomView
+          room={room}
+          initialParticipants={[p("a", "민수", { "2026-12-01": [0] }), p("b", "지은", { "2026-12-03": [1] })]}
+          justCreated={false}
+        />,
+      );
+      expect(screen.queryByText("일정 종료")).toBeNull();
+    });
+  });
+
   describe("back buttons", () => {
     test("the room goes back to home", () => {
       render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
