@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { updateRoom } from "@/lib/repo";
 import type { Room } from "@/lib/types";
 import { useAuth } from "@/lib/useAuth";
-import { IconArrowLeft } from "./icons";
 import { RoomInfoFields, roomInfoDraft, validateRoomInfo, type RoomInfoDraft } from "./RoomInfoFields";
+import { BackLink, TopBar } from "./ui/BackLink";
 import { Button } from "./ui/Button";
 import { FieldError } from "./ui/TextField";
 
@@ -53,10 +52,7 @@ export function RoomSettingsForm({ room }: { room: Room }) {
 
   return (
     <>
-      <Link href={roomPath} className="inline-flex items-center gap-1 text-sm font-bold no-underline">
-        <IconArrowLeft size={18} />
-        방으로
-      </Link>
+      <TopBar back={<BackLink href={roomPath}>방으로</BackLink>} />
       <h1 className="mt-5 text-2xl font-black">방 설정</h1>
       <p className="mt-1 text-sm text-ink-soft break-words">{room.title}</p>
       {!isOwner ? (

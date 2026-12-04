@@ -16,7 +16,7 @@ import { IconClose, IconSettings, IconShare } from "./icons";
 import { ResultsGrid } from "./ResultsGrid";
 import { ResultsList } from "./ResultsList";
 import { SharePanel } from "./SharePanel";
-import { BrandTape } from "./ui/BrandTape";
+import { BackButton, BackLink, TopBar } from "./ui/BackLink";
 import { Button, buttonClass } from "./ui/Button";
 import { FieldError } from "./ui/TextField";
 
@@ -182,7 +182,7 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
       {/* 이름 묻는 동안 뒤 화면은 눌리지도, 읽히지도 않게 한다 */}
       <div className="flex flex-col gap-6" inert={askName}>
         <header>
-          <BrandTape />
+          <TopBar back={<BackLink href="/">메인으로</BackLink>} />
           <h1 className="mt-4 font-display text-[30px] leading-tight break-words">{room.title}</h1>
           {room.description && <p className="mt-1.5 text-[15px] leading-relaxed break-words">{room.description}</p>}
           {room.durationMinutes && (
@@ -274,6 +274,8 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
           </section>
         ) : (
           <section role="tabpanel" className="flex flex-col gap-4">
+            {/* 칠하던 건 그대로 두고 결과만 보러 간다 */}
+            <BackButton onClick={() => setTab("results")}>결과로</BackButton>
             {editingName === null ? (
               <div className="flex flex-col gap-3">
                 <p className="text-sm text-ink-soft">이름부터 적으면 칠할 수 있음</p>

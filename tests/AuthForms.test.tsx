@@ -154,3 +154,15 @@ describe("LoginForm", () => {
     expect(input).toHaveAttribute("autocomplete", "username");
   });
 });
+
+describe("back links", () => {
+  test("signup goes back to home", () => {
+    render(<SignupForm />);
+    expect(screen.getByRole("link", { name: "메인으로" })).toHaveAttribute("href", "/");
+  });
+
+  test("login goes back to home", () => {
+    render(<LoginForm />);
+    expect(screen.getByRole("link", { name: "메인으로" })).toHaveAttribute("href", "/");
+  });
+});

@@ -215,6 +215,26 @@ describe("RoomView", () => {
     expect(screen.getByText("아직 안 칠함")).toBeInTheDocument();
   });
 
+  describe("back buttons", () => {
+    test("the room goes back to home", () => {
+      render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
+      expect(screen.getByRole("link", { name: "메인으로" })).toHaveAttribute("href", "/");
+    });
+
+    test("the input screen goes back to results and keeps what I painted", async () => {
+      saveMe("r1", { name: "지은", color: PAINT_COLORS[0] });
+      const user = userEvent.setup();
+      render(<RoomView room={room} initialParticipants={[p("a", "민수")]} justCreated={false} />);
+      await user.click(screen.getByRole("tab", { name: "내 시간 칠하기" }));
+      await user.click(screen.getByRole("button", { name: "12월 19일" }));
+      await user.click(screen.getByRole("button", { name: "12/19 10:30" }));
+      await user.click(screen.getByRole("button", { name: "결과로" }));
+      expect(screen.getByRole("tab", { name: /결과/ })).toHaveAttribute("aria-selected", "true");
+      await user.click(screen.getByRole("tab", { name: "내 시간 칠하기" }));
+      expect(screen.getByRole("button", { name: "12/19 10:30" })).toHaveAttribute("aria-pressed", "true");
+    });
+  });
+
   describe("save button", () => {
     test("painting alone saves nothing; the button saves", async () => {
       vi.mocked(saveParticipant).mockResolvedValue(p("b", "지은", { "2026-12-19": [1, 2] }));

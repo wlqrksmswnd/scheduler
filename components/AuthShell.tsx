@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { FormEvent, ReactNode } from "react";
-import { BrandTape } from "./ui/BrandTape";
+import { BackLink, TopBar } from "./ui/BackLink";
 import { Button } from "./ui/Button";
 import { FieldError } from "./ui/TextField";
 
@@ -26,7 +26,7 @@ export function AuthShell({
 }) {
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
-      <BrandTape />
+      <TopBar back={<BackLink href="/">메인으로</BackLink>} />
       <h1 className="mt-6 text-2xl font-black">{heading}</h1>
       <form onSubmit={onSubmit} noValidate className="mt-6 flex flex-col gap-5">
         {children}

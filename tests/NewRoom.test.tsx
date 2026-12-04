@@ -9,6 +9,7 @@ vi.mock("@/lib/useAuth", () => ({ useAuth: () => authState.value }));
 vi.mock("@/lib/repo", () => ({ createRoom: vi.fn() }));
 
 import { NewRoom } from "@/components/NewRoom";
+import NewRoomPage from "@/app/new/page";
 
 beforeEach(() => {
   nav.replace.mockReset();
@@ -33,4 +34,10 @@ test("signed in renders the form with the nickname", () => {
   render(<NewRoom />);
   expect(screen.getByLabelText("방 제목")).toBeInTheDocument();
   expect(screen.getByLabelText("내 이름")).toHaveValue("민수");
+});
+
+test("the create page goes back to home", () => {
+  authState.value = { status: "loading" };
+  render(<NewRoomPage />);
+  expect(screen.getByRole("link", { name: "메인으로" })).toHaveAttribute("href", "/");
 });
