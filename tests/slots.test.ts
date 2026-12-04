@@ -4,11 +4,10 @@ import {
   addDays,
   addMonths,
   durationLabel,
-  isScheduleOver,
-  lastPaintedDate,
   maxSelectableDate,
   normalizeSlots,
   rangeLabel,
+  slotEndTime,
   slotStartLabel,
   todayKST,
   weekdayKo,
@@ -71,16 +70,11 @@ describe("normalizeSlots", () => {
   });
 });
 
-describe("schedule over", () => {
-  test("the last date anyone painted", () => {
-    expect(lastPaintedDate([{ "2026-12-19": [0] }, { "2026-12-24": [3], "2026-12-30": [] }, {}])).toBe("2026-12-24");
-    expect(lastPaintedDate([{}, { "2026-12-19": [] }])).toBeNull();
-    expect(lastPaintedDate([])).toBeNull();
-  });
-
-  test("over once every painted date is before today", () => {
-    expect(isScheduleOver("2026-12-02", "2026-12-03")).toBe(true);
-    expect(isScheduleOver("2026-12-03", "2026-12-03")).toBe(false);
-    expect(isScheduleOver(null, "2026-12-03")).toBe(false);
+describe("slotEndTime", () => {
+  test("the moment a slot range ends, in KST", () => {
+    // 12/19 10:00~11:00 KST → 02:00Z
+    expect(slotEndTime("2026-12-19", 2)).toBe(Date.UTC(2026, 11, 19, 2));
+    // 자정 넘어 02:00 KST 끝 → 다음 날 17:00Z 전날
+    expect(slotEndTime("2026-12-19", 32)).toBe(Date.UTC(2026, 11, 19, 17));
   });
 });

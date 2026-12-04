@@ -156,17 +156,24 @@ describe("listMyRooms", () => {
     expect(calls).toContainEqual({ method: "order", args: ["created_at", { ascending: false }] });
   });
 
-  test("brings the last painted date of each room along", async () => {
+  test("brings when each room's top candidate ends", async () => {
     state.respond = () => ({
       data: [
-        { ...roomRow("AAAAAA"), participants: [{ slots: { "2026-12-19": [0] } }, { slots: { "2026-12-24": [1] } }] },
+        {
+          ...roomRow("AAAAAA"),
+          participants: [
+            { slots: { "2026-12-19": [1, 2] }, created_at: "2026-12-03T00:00:02Z" },
+            { slots: { "2026-12-19": [0, 1] }, created_at: "2026-12-03T00:00:01Z" },
+          ],
+        },
         { ...roomRow("BBBBBB"), participants: [] },
       ],
       error: null,
     });
     const rooms = await listMyRooms();
-    expect(rooms.map((r) => r.lastDate)).toEqual(["2026-12-24", null]);
-    expect(state.queries[0].calls).toContainEqual({ method: "select", args: ["*, participants(slots)"] });
+    // 둘 다 되는 12/19 10:30~11:00이 1순위
+    expect(rooms.map((r) => r.scheduleEnd)).toEqual([Date.UTC(2026, 11, 19, 2), null]);
+    expect(state.queries[0].calls).toContainEqual({ method: "select", args: ["*, participants(slots, created_at)"] });
   });
 
   test("signed out returns an empty list", async () => {

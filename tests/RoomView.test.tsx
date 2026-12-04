@@ -216,22 +216,23 @@ describe("RoomView", () => {
   });
 
   describe("schedule over", () => {
-    test("once every painted date has passed the room says 일정 종료", () => {
+    // 지금은 12/3 12:00 KST, 방 시간은 3시간
+    test("once the top candidate's time has passed the room says 일정 종료", () => {
       render(
         <RoomView
           room={room}
-          initialParticipants={[p("a", "민수", { "2026-12-01": [0] }), p("b", "지은", { "2026-12-02": [1] })]}
+          initialParticipants={[p("a", "민수", { "2026-12-02": [0, 1, 2, 3, 4, 5], "2026-12-20": [0, 1, 2, 3, 4, 5] }), p("b", "지은", { "2026-12-02": [0, 1, 2, 3, 4, 5] })]}
           justCreated={false}
         />,
       );
       expect(screen.getByText("일정 종료")).toBeInTheDocument();
     });
 
-    test("not while any painted date is today or later", () => {
+    test("not while the top candidate is still ahead, even later today", () => {
       render(
         <RoomView
           room={room}
-          initialParticipants={[p("a", "민수", { "2026-12-01": [0] }), p("b", "지은", { "2026-12-03": [1] })]}
+          initialParticipants={[p("a", "민수", { "2026-12-01": [0, 1, 2, 3, 4, 5], "2026-12-03": [8, 9, 10, 11, 12, 13] }), p("b", "지은", { "2026-12-03": [8, 9, 10, 11, 12, 13] })]}
           justCreated={false}
         />,
       );

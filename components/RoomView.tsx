@@ -6,9 +6,10 @@ import { deleteParticipant, listParticipants, saveParticipant, subscribeParticip
 import { applyChange, countedParticipants, hasRecorded, normalizeName } from "@/lib/participants";
 import { colorOf, isPaintColor, pickPaintColor, saveMe, useStoredMe } from "@/lib/me";
 import { rankCandidates } from "@/lib/ranking";
-import { durationLabel, isScheduleOver, lastPaintedDate, normalizeSlots } from "@/lib/slots";
+import { isScheduleOver, topCandidateEnd } from "@/lib/scheduleOver";
+import { durationLabel, normalizeSlots } from "@/lib/slots";
 import { useAuth } from "@/lib/useAuth";
-import { useClientValue, useToday } from "@/lib/useToday";
+import { useClientValue, useNowMinute, useToday } from "@/lib/useToday";
 import type { Participant, Room, Slots } from "@/lib/types";
 import { AvailabilityEditor } from "./AvailabilityEditor";
 import { NameDialog } from "./NameDialog";
@@ -80,11 +81,10 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
     [counted, room.durationMinutes, today],
   );
 
-  // 다들 칠한 날짜가 모두 지났으면 끝난 약속이다.
-  const scheduleOver = useMemo(
-    () => today !== null && isScheduleOver(lastPaintedDate(participants.map((p) => p.slots)), today),
-    [participants, today],
-  );
+  // 지난 날짜까지 넣어 매긴 1순위 시간이 지났으면 끝난 약속이다.
+  const now = useNowMinute();
+  const scheduleEnd = useMemo(() => topCandidateEnd(participants, room.durationMinutes), [participants, room.durationMinutes]);
+  const scheduleOver = now !== null && isScheduleOver(scheduleEnd, now);
 
   const existing = editingName ? participants.find((p) => p.name === editingName) : undefined;
   const touched = edit !== null && edit.name === editingName;
@@ -192,7 +192,7 @@ export function RoomView({ room, initialParticipants, justCreated }: Props) {
           {scheduleOver && (
             <p className="mt-4 flex flex-wrap items-center gap-2 text-sm">
               <span className="rounded-full border-[1.5px] border-ink bg-rule px-3 py-0.5 text-xs font-bold">일정 종료</span>
-              <span className="text-ink-soft">칠한 날짜가 다 지나감</span>
+              <span className="text-ink-soft">1순위 시간이 지나감</span>
             </p>
           )}
           <h1 className="mt-4 font-display text-[30px] leading-tight break-words">{room.title}</h1>

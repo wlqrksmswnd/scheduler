@@ -10,8 +10,8 @@ export type Room = {
   ownerId: string;
 };
 
-/** 홈의 내 방 목록. lastDate는 누구든 칠한 날짜 중 가장 늦은 날 */
-export type MyRoom = Room & { lastDate: DateStr | null };
+/** 홈의 내 방 목록. scheduleEnd는 1순위 시간대가 끝나는 시각(ms), 후보가 없으면 null */
+export type MyRoom = Room & { scheduleEnd: number | null };
 
 /** 방장이 고칠 수 있는 방 정보 */
 export type RoomInfo = {

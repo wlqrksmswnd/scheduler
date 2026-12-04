@@ -15,14 +15,14 @@ import { signOut } from "@/lib/auth";
 import { HomeAccount } from "@/components/HomeAccount";
 import { RoomCodeForm } from "@/components/RoomCodeForm";
 
-const room = (id: string, title: string, createdAt: string, lastDate: string | null = null): Room & { lastDate: string | null } => ({
+const room = (id: string, title: string, createdAt: string, scheduleEnd: number | null = null): Room & { scheduleEnd: number | null } => ({
   id,
   title,
   description: null,
   durationMinutes: null,
   createdAt,
   ownerId: "u1",
-  lastDate,
+  scheduleEnd,
 });
 
 beforeEach(() => {
@@ -115,11 +115,11 @@ describe("HomeAccount", () => {
     expect(screen.getByRole("link", { name: /MT 날짜/ })).toHaveAttribute("href", "/r/ABCDEF");
   });
 
-  test("rooms whose painted dates have all passed are marked 일정 종료", async () => {
+  test("rooms whose top candidate has passed are marked 일정 종료", async () => {
     authState.value = { status: "signedIn", user: { id: "u1", username: "minsu", nickname: "민수" } };
     vi.mocked(listMyRooms).mockResolvedValue([
-      room("K7M2QX", "연말 송년회", "2026-12-02T16:30:00Z", "2099-01-01"),
-      room("ABCDEF", "MT 날짜", "2020-11-28T03:00:00Z", "2020-12-01"),
+      room("K7M2QX", "연말 송년회", "2026-12-02T16:30:00Z", Date.UTC(2099, 0, 1)),
+      room("ABCDEF", "MT 날짜", "2020-11-28T03:00:00Z", Date.UTC(2020, 11, 1)),
     ]);
     render(<HomeAccount />);
     expect(await screen.findByRole("link", { name: /MT 날짜/ })).toHaveTextContent("일정 종료");

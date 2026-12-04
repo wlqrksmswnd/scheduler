@@ -84,18 +84,7 @@ export function normalizeSlots(raw: unknown, today: DateStr): Slots {
   return result;
 }
 
-/** 누구든 칠한 날짜 중 가장 늦은 날. 아무도 칠하지 않았으면 null */
-export function lastPaintedDate(list: Slots[]): DateStr | null {
-  let last: DateStr | null = null;
-  for (const slots of list) {
-    for (const [date, idx] of Object.entries(slots)) {
-      if (Array.isArray(idx) && idx.length > 0 && (last === null || date > last)) last = date;
-    }
-  }
-  return last;
-}
-
-/** 칠한 날짜가 모두 오늘 전이면 일정이 끝난 방이다. 아무도 안 칠했으면 아직 아니다. */
-export function isScheduleOver(lastDate: DateStr | null, today: DateStr): boolean {
-  return lastDate !== null && lastDate < today;
+/** date의 end번 칸 직전, 즉 구간이 끝나는 순간(ms). end는 미포함 칸 번호이고 자정을 넘으면 다음 날로 넘어간다. */
+export function slotEndTime(date: DateStr, end: number): number {
+  return parse(date).getTime() + (FIRST_SLOT_MINUTES + SLOT_MINUTES * end) * 60_000 - KST_OFFSET_MS;
 }
